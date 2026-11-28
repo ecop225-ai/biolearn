@@ -1,2 +1,13 @@
 .vscode/
+.idea/
+.vite/
 Test Results*.html
+
+# Respaldos y archivos subidos a la plataforma
+uploads/
+*.tar.gz
+*.zip
+
+# Claves
+*.pem
+.env
