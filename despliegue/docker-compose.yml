@@ -69,6 +69,9 @@ services:
       SPRING_MAIL_PORT: "587"
       SPRING_MAIL_USERNAME: ${CORREO_USUARIO:-}
       SPRING_MAIL_PASSWORD: ${CORREO_CLAVE_APLICACION:-}
+      # Opcional: si se llena, TODOS los correos llegan a este buzón (el destinatario original va en el asunto).
+      # Sirve para demostraciones con cuentas de prueba cuyos correos no existen o no son propios.
+      BIOLEARN_CORREO_REDIRIGIR_A: ${CORREO_REDIRIGIR_A:-}
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
       # Archivos subidos (comprobantes y PDF de los cursos)
