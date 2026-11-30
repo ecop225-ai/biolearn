@@ -89,24 +89,24 @@ class CuentaSeleniumTest {
     // ------------------------------------------------------------------ casos
 
     @Test @Order(1)
-    @DisplayName("CP-CU01: hay un manual publicado por rol y la pantalla de inicio de sesión no lo ofrece (solo dentro de la plataforma)")
-    void cpCU01_manualesPorRol() {
+    @DisplayName("CP-CT01: hay un manual publicado por rol y la pantalla de inicio de sesión no lo ofrece (solo dentro de la plataforma)")
+    void cpCT01_manualesPorRol() {
         for (String rol : MANUALES) {
             assertThat(codigoHttp(URL_AYUDA + "BioLearn_Manual_" + rol + ".pdf")).as("Manual del " + rol).isEqualTo(200);
         }
         driver.get(URL_AUTH);
         espera.until(ExpectedConditions.visibilityOfElementLocated(By.id("login-user")));
         assertThat(driver.findElements(By.partialLinkText("manual"))).as("Sin enlace al manual antes de ingresar").isEmpty();
-        capturar("CP-CU01_login_sin_manual");
+        capturar("CP-CT01_login_sin_manual");
     }
 
     @Test @Order(2)
-    @DisplayName("CP-CU02: «Ayuda · Manual de usuario» abre en una pestaña nueva el manual del Administrador")
-    void cpCU02_ayudaEnElMenu() {
+    @DisplayName("CP-CT02: «Ayuda · Manual de usuario» abre en una pestaña nueva el manual del Administrador")
+    void cpCT02_ayudaEnElMenu() {
         iniciarSesion(ADMIN_USUARIO, ADMIN_CLAVE, "biolearn_admin_prototipo.html");
         WebElement ayuda = espera.until(ExpectedConditions.elementToBeClickable(By.id("sb-ayuda")));
         assertThat(ayuda.getText()).contains("Manual de usuario");
-        capturar("CP-CU02a_boton_ayuda");
+        capturar("CP-CT02a_boton_ayuda");
         String original = driver.getWindowHandle();
         clicCentrado(ayuda);
         espera.until(ExpectedConditions.numberOfWindowsToBe(2));
@@ -114,14 +114,14 @@ class CuentaSeleniumTest {
         ventanas.remove(original);
         driver.switchTo().window(ventanas.get(0));
         espera.until(d -> d.getCurrentUrl().contains("BioLearn_Manual_Administrador.pdf"));
-        capturar("CP-CU02b_manual_abierto");
+        // Sin captura del PDF: el visor de Chrome no aparece en las capturas de Selenium (sale en negro)
         driver.close();
         driver.switchTo().window(original);
     }
 
     @Test @Order(3)
-    @DisplayName("CP-CU03: Mi perfil muestra las tres casillas y valida la nueva contraseña antes de enviarla")
-    void cpCU03_validacionesEnPantalla() {
+    @DisplayName("CP-CT03: Mi perfil muestra las tres casillas y valida la nueva contraseña antes de enviarla")
+    void cpCT03_validacionesEnPantalla() {
         abrirMiPerfilDocente(DOCENTE_CLAVE);
         escribirClaves(DOCENTE_CLAVE, "sinmayuscula1", "sinmayuscula1");
         assertThat(driver.findElement(By.id("regla-mayus")).getText()).startsWith("○");
@@ -130,31 +130,31 @@ class CuentaSeleniumTest {
         escribirClaves(DOCENTE_CLAVE, CLAVE_TEMPORAL, CLAVE_TEMPORAL + "x");
         clicCentrado(driver.findElement(By.id("btn-cambiar-clave")));
         esperarMensajeClave("no coinciden");
-        capturar("CP-CU03_validaciones");
+        capturar("CP-CT03_validaciones");
     }
 
     @Test @Order(4)
-    @DisplayName("CP-CU04: con la contraseña actual equivocada el servidor responde «La contraseña actual no es correcta»")
-    void cpCU04_actualIncorrecta() {
+    @DisplayName("CP-CT04: con la contraseña actual equivocada el servidor responde «La contraseña actual no es correcta»")
+    void cpCT04_actualIncorrecta() {
         abrirMiPerfilDocente(DOCENTE_CLAVE);
         escribirClaves("Equivocada2026", CLAVE_TEMPORAL, CLAVE_TEMPORAL);
         clicCentrado(driver.findElement(By.id("btn-cambiar-clave")));
         esperarMensajeClave("La contraseña actual no es correcta");
-        capturar("CP-CU04_actual_incorrecta");
+        capturar("CP-CT04_actual_incorrecta");
         assertThat(tokenApi(DOCENTE_USUARIO, DOCENTE_CLAVE)).as("La contraseña original sigue funcionando").isNotNull();
     }
 
     @Test @Order(5)
-    @DisplayName("CP-CU05: cambia la contraseña, ingresa con la nueva (la anterior ya no sirve) y la devuelve a la original")
-    void cpCU05_cambioCompleto() {
+    @DisplayName("CP-CT05: cambia la contraseña, ingresa con la nueva (la anterior ya no sirve) y la devuelve a la original")
+    void cpCT05_cambioCompleto() {
         abrirMiPerfilDocente(DOCENTE_CLAVE);
         escribirClaves(DOCENTE_CLAVE, CLAVE_TEMPORAL, CLAVE_TEMPORAL);
         espera.until(d -> d.findElement(By.id("regla-coinciden")).getText().startsWith("✓"));
-        capturar("CP-CU05a_formulario_completo");
+        capturar("CP-CT05a_formulario_completo");
         clicCentrado(driver.findElement(By.id("btn-cambiar-clave")));
         esperarMensajeClave("Tu contraseña se actualizó correctamente");
         assertThat(driver.findElement(By.id("clave-actual")).getAttribute("value")).isEmpty();
-        capturar("CP-CU05b_contrasena_actualizada");
+        capturar("CP-CT05b_contrasena_actualizada");
 
         assertThat(tokenApi(DOCENTE_USUARIO, DOCENTE_CLAVE)).as("La contraseña anterior ya no sirve").isNull();
         assertThat(tokenApi(DOCENTE_USUARIO, CLAVE_TEMPORAL)).as("La nueva contraseña sirve").isNotNull();

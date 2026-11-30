@@ -225,7 +225,9 @@ function pintarDetalleEst(c) {
   let html = '<div class="flex gap-14 flex-wrap" style="align-items:start">';
   html += '<div style="flex:2;min-width:320px">' +
     (conCodigo ? '<div class="card mb-14" style="background:var(--blue-soft);border-left:4px solid var(--blue)">🏫 <strong>Curso asignado por ' + esc(c.institucionCodigo) + '</strong> · al inscribirte con el código ' + esc(EST_CODIGO.codigo) + ' quedarás vinculado a tu colegio.</div>' : '') +
-    '<h2 style="font-size:24px;margin:0 0 6px;color:' + esc(c.color || 'inherit') + '">' + esc(c.nombre) + '</h2>' +
+    // DEF-044: el título usaba el color del curso como color de letra y con colores claros (#e4e5a4) casi no se leía.
+    // Ahora el texto va en el color normal y el color del curso queda como franja a la izquierda.
+    '<h2 style="font-size:24px;margin:0 0 6px;padding-left:12px;border-left:6px solid ' + esc(c.color || 'var(--blue)') + '">' + esc(c.nombre) + '</h2>' +
     '<p class="text-sm muted mb-18">' + (c.docenteTitular ? 'Doc. ' + esc(c.docenteTitular) + ' · ' : '') + esc(c.area) + ' · Grado ' + esc(c.grado) + '</p>' +
     (c.descripcion ? '<div class="card mb-14"><h3 style="font-size:15px;margin:0 0 8px">Descripción</h3><p class="text-sm">' + esc(c.descripcion) + '</p></div>' : '') +
     (c.objetivos ? '<div class="card mb-14"><h3 style="font-size:15px;margin:0 0 8px">Objetivos de aprendizaje</h3><p class="text-sm">' + esc(c.objetivos) + '</p></div>' : '') +

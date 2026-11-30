@@ -472,16 +472,21 @@ async function cargarInscritosCurso(id) {
     const lista = await pedirCurso('GET', '/api/cursos/' + id + '/inscripciones');
     if (!cont) return;
     if (!lista.length) { cont.innerHTML = '<p class="muted text-sm">Aún no hay estudiantes inscritos.</p>'; return; }
-    cont.innerHTML = '<div class="tabla-wrap"><table><thead><tr><th>Estudiante</th><th>Estado</th><th>Avance</th><th>Plazo</th><th>Colegio (código)</th><th></th></tr></thead><tbody>' +
-      lista.map(i => '<tr class="curd-inscrito" data-correo="' + esc(i.correo) + '"><td><div style="font-weight:600">' + esc(i.estudiante) + '</div><div class="text-sm muted">' + esc(i.correo) + '</div></td>' +
-        '<td>' + pill(i.estado === 'pendiente_pago' ? 'pendiente' : i.estado) + ' <span class="text-sm muted">' + esc(CUR_INSC_LABEL[i.estado] || i.estado) + '</span></td>' +
-        '<td class="text-sm">' + Math.round(Number(i.porcentaje || 0)) + ' % · ' + i.leccionesCompletadas + ' de ' + i.totalLecciones + ' lecciones</td>' +
-        '<td class="text-sm curd-plazo">' + plazoInscritoTexto(i) + '</td>' +
-        '<td class="text-sm">' + esc(i.institucion || '—') + '</td>' +
-        '<td style="text-align:right;white-space:nowrap">' +
-        (['activa', 'completada', 'pendiente_pago'].includes(i.estado) ? '<button class="btn btn-ghost btn-xs" onclick="estadoInscripcionAdmin(' + id + ',' + i.id + ',\'suspendida\')">Suspender</button>' : '') +
-        (i.estado === 'suspendida' ? '<button class="btn btn-ghost btn-xs" onclick="estadoInscripcionAdmin(' + id + ',' + i.id + ',\'activa\')">Reactivar</button>' : '') +
-        '</td></tr>').join('') + '</tbody></table></div>';
+    // DEF-043: la columna de acciones quedaba fuera de la ventana y «Suspender» no se veía. Ahora el botón va
+    // debajo del estado (sin columna aparte), el estado no se repite y la tabla se desplaza de lado si no cabe.
+    cont.innerHTML = '<div class="tabla-wrap" style="overflow-x:auto"><table><thead><tr><th>Estudiante</th><th>Estado</th><th>Avance</th><th>Plazo</th><th>Colegio (código)</th></tr></thead><tbody>' +
+      lista.map(i => {
+        const etiqueta = CUR_INSC_LABEL[i.estado] || i.estado;
+        const accion = ['activa', 'completada', 'pendiente_pago'].includes(i.estado) ? '<button class="btn btn-ghost btn-xs curd-suspender" onclick="estadoInscripcionAdmin(' + id + ',' + i.id + ',\'suspendida\')">Suspender</button>'
+          : i.estado === 'suspendida' ? '<button class="btn btn-ghost btn-xs curd-reactivar" onclick="estadoInscripcionAdmin(' + id + ',' + i.id + ',\'activa\')">Reactivar</button>' : '';
+        return '<tr class="curd-inscrito" data-correo="' + esc(i.correo) + '"><td><div style="font-weight:600">' + esc(i.estudiante) + '</div><div class="text-sm muted">' + esc(i.correo) + '</div></td>' +
+          '<td>' + pill(i.estado === 'pendiente_pago' ? 'pendiente' : i.estado) +
+          (etiqueta !== i.estado ? '<div class="text-sm muted">' + esc(etiqueta) + '</div>' : '') +
+          (accion ? '<div style="margin-top:6px">' + accion + '</div>' : '') + '</td>' +
+          '<td class="text-sm">' + Math.round(Number(i.porcentaje || 0)) + ' % · ' + i.leccionesCompletadas + ' de ' + i.totalLecciones + ' lecciones</td>' +
+          '<td class="text-sm curd-plazo">' + plazoInscritoTexto(i) + '</td>' +
+          '<td class="text-sm">' + esc(i.institucion || '—') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
   } catch (err) { if (cont) cont.innerHTML = '<p class="muted text-sm">' + esc(err.message) + '</p>'; }
 }
 
