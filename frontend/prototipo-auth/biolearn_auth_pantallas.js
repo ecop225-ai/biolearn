@@ -14,8 +14,7 @@ function pantallaLogin() {
     '<button class="btn-text" onclick="goTo(\'recover-request\')">Olvidé contraseña</button><span style="color:var(--line)">|</span>' +
     '<button class="btn-text" onclick="goTo(\'signup\')">Crear usuario</button><span style="color:var(--line)">|</span>' +
     '<button class="btn-text" onclick="goTo(\'activar\')">Activar cuenta</button></div>' +
-    '<div id="login-aviso"></div>' +
-    '<p class="text-sm muted" style="text-align:center;margin-top:26px">' + (API_BASE.includes('localhost:8080') ? 'Conectado a tu backend local (localhost:8080) · usa un usuario real ya registrado' : 'Conectado al servidor de BioLearn · usa un usuario real ya registrado') + '</p>';
+    '<div id="login-aviso"></div>';
   return shellHTML(form, sidePanelHTML('Aprende Biología de forma interactiva y divertida', 'Lecciones, laboratorios y foros en un solo lugar 🌿'));
 }
 async function intentarLogin() {

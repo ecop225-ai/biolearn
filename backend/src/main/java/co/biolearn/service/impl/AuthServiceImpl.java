@@ -1,5 +1,6 @@
 package co.biolearn.service.impl;
 
+import co.biolearn.dto.CambiarPasswordRequest;
 import co.biolearn.dto.CompletarInvitacionRequest;
 import co.biolearn.dto.InstitucionPublicaResponse;
 import co.biolearn.dto.LoginRequest;
@@ -257,6 +258,30 @@ public class AuthServiceImpl implements AuthService {
         recuperacion.setEstado(EstadoToken.usado);
         recuperacion.setUsadoEn(LocalDateTime.now());
         recuperacionRepository.save(recuperacion);
+
+        return MensajeResponse.builder().mensaje("Tu contraseña se actualizó correctamente.").build();
+    }
+
+    @Override
+    @Transactional
+    public MensajeResponse cambiarPassword(String correo, CambiarPasswordRequest request) {
+        Usuario usuario = usuarioRepository.findByCorreo(correo)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
+
+        if (!passwordEncoder.matches(request.getContrasenaActual(), usuario.getContrasena())) {
+            throw new SolicitudInvalidaException("La contraseña actual no es correcta");
+        }
+        if (!request.getNuevaContrasena().equals(request.getConfirmarContrasena())) {
+            throw new SolicitudInvalidaException("La nueva contraseña y su confirmación no coinciden");
+        }
+        if (passwordEncoder.matches(request.getNuevaContrasena(), usuario.getContrasena())) {
+            throw new SolicitudInvalidaException("La nueva contraseña debe ser diferente de la actual");
+        }
+
+        usuario.setContrasena(passwordEncoder.encode(request.getNuevaContrasena()));
+        usuarioRepository.save(usuario);
+        // Aviso por correo: si no fue la persona, sabe que debe recuperar su cuenta de inmediato.
+        correoService.cambioContrasena(usuario.getCorreo(), usuario.getNombre());
 
         return MensajeResponse.builder().mensaje("Tu contraseña se actualizó correctamente.").build();
     }

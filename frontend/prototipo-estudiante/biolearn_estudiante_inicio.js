@@ -92,7 +92,8 @@ function pintarInicioEst(lista) {
   }
   enCurso.slice(0, 5).forEach(i => {
     const pct = Math.round(Number(i.porcentaje || 0));
-    html += '<div onclick="goTo(\'cursos\')" style="padding:12px 0;border-top:1px solid var(--line);cursor:pointer">' +
+    // Al pulsar un curso se abre ese curso (sus lecciones), no la lista de Mis cursos
+    html += '<div class="ini-est-curso" onclick="goTo(\'cursos\');abrirCurso(' + i.idCurso + ')" title="Abrir el curso" style="padding:12px 0;border-top:1px solid var(--line);cursor:pointer">' +
       '<div class="flex justify-between items-center gap-12"><div style="min-width:0"><div style="font-size:14px;font-weight:600">' + esc(i.curso) + '</div>' +
       '<div class="text-sm muted">' + i.leccionesCompletadas + ' de ' + i.totalLecciones + ' lecciones' + (i.diasRestantes != null ? ' · quedan ' + i.diasRestantes + ' días' : '') + '</div></div>' +
       '<strong style="white-space:nowrap">' + pct + '%</strong></div>' +

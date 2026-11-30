@@ -1,5 +1,6 @@
 package co.biolearn.service.impl;
 
+import co.biolearn.dto.CambiarPasswordRequest;
 import co.biolearn.dto.CompletarInvitacionRequest;
 import co.biolearn.dto.LoginRequest;
 import co.biolearn.dto.LoginResponse;
@@ -566,6 +567,79 @@ class AuthServiceImplTest {
             assertThatThrownBy(() -> authService.registrarEstudiante(r))
                     .isInstanceOf(RecursoNoEncontradoException.class)
                     .hasMessage("El área académica seleccionada no existe");
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    @Nested
+    @DisplayName("Cambio de contraseña desde Mi perfil")
+    class CambioContrasena {
+
+        private Usuario sofia;
+
+        @BeforeEach
+        void preparar() {
+            sofia = usuario(RolUsuario.estudiante, EstadoUsuario.activo);
+            sofia.setContrasena("$2a$10$actual");
+            when(usuarioRepository.findByCorreo("sofia.lopez@test.com")).thenReturn(Optional.of(sofia));
+            when(passwordEncoder.matches("Actual123", "$2a$10$actual")).thenReturn(true);
+            when(passwordEncoder.encode("Nueva2026")).thenReturn("$2a$10$nueva");
+        }
+
+        private CambiarPasswordRequest cambio(String actual, String nueva, String confirmar) {
+            CambiarPasswordRequest r = new CambiarPasswordRequest();
+            r.setContrasenaActual(actual);
+            r.setNuevaContrasena(nueva);
+            r.setConfirmarContrasena(confirmar);
+            return r;
+        }
+
+        @Test
+        @DisplayName("Contraseña actual correcta y confirmación igual → guarda la nueva y envía el aviso")
+        void cambioCorrecto() {
+            MensajeResponse r = authService.cambiarPassword("sofia.lopez@test.com", cambio("Actual123", "Nueva2026", "Nueva2026"));
+
+            assertThat(r.getMensaje()).isEqualTo("Tu contraseña se actualizó correctamente.");
+            assertThat(sofia.getContrasena()).isEqualTo("$2a$10$nueva");
+            verify(usuarioRepository).save(sofia);
+            verify(correoService).cambioContrasena("sofia.lopez@test.com", "Sofía");
+        }
+
+        @Test
+        @DisplayName("Contraseña actual incorrecta → 400 y no cambia nada")
+        void actualIncorrecta() {
+            assertThatThrownBy(() -> authService.cambiarPassword("sofia.lopez@test.com", cambio("Otra1234", "Nueva2026", "Nueva2026")))
+                    .isInstanceOf(SolicitudInvalidaException.class)
+                    .hasMessage("La contraseña actual no es correcta");
+            assertThat(sofia.getContrasena()).isEqualTo("$2a$10$actual");
+            verify(usuarioRepository, never()).save(any(Usuario.class));
+            verify(correoService, never()).cambioContrasena(anyString(), anyString());
+        }
+
+        @Test
+        @DisplayName("La confirmación no coincide → 400")
+        void confirmacionDistinta() {
+            assertThatThrownBy(() -> authService.cambiarPassword("sofia.lopez@test.com", cambio("Actual123", "Nueva2026", "Nueva2027")))
+                    .isInstanceOf(SolicitudInvalidaException.class)
+                    .hasMessage("La nueva contraseña y su confirmación no coinciden");
+            verify(usuarioRepository, never()).save(any(Usuario.class));
+        }
+
+        @Test
+        @DisplayName("La nueva es igual a la actual → 400")
+        void igualALaActual() {
+            assertThatThrownBy(() -> authService.cambiarPassword("sofia.lopez@test.com", cambio("Actual123", "Actual123", "Actual123")))
+                    .isInstanceOf(SolicitudInvalidaException.class)
+                    .hasMessage("La nueva contraseña debe ser diferente de la actual");
+            verify(usuarioRepository, never()).save(any(Usuario.class));
+        }
+
+        @Test
+        @DisplayName("Usuario de la sesión inexistente → 404")
+        void usuarioInexistente() {
+            when(usuarioRepository.findByCorreo("nadie@test.com")).thenReturn(Optional.empty());
+            assertThatThrownBy(() -> authService.cambiarPassword("nadie@test.com", cambio("Actual123", "Nueva2026", "Nueva2026")))
+                    .isInstanceOf(RecursoNoEncontradoException.class);
         }
     }
 }

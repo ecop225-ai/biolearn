@@ -83,7 +83,8 @@ async function cargarInicioDoc() {
   activos.slice().sort((a, b) => (porCurso[b.id] || []).length - (porCurso[a.id] || []).length).slice(0, 6).forEach(c => {
     const l = porCurso[c.id] || [];
     const pct = l.length ? Math.round(l.reduce((s, i) => s + Number(i.porcentaje || 0), 0) / l.length) : 0;
-    html += '<div onclick="goTo(\'cursos\')" style="padding:12px 0;border-top:1px solid var(--line);cursor:pointer">' +
+    // Al pulsar un curso se abren sus lecciones (como el botón «Contenido» de Mis cursos)
+    html += '<div class="ini-doc-curso" onclick="setCtx(\'lec\',\'curso\',\'' + c.id + '\');goTo(\'lecciones\')" title="Abrir el contenido del curso" style="padding:12px 0;border-top:1px solid var(--line);cursor:pointer">' +
       '<div class="flex justify-between items-center gap-12"><div style="min-width:0"><div style="font-size:14px;font-weight:600">' + esc(c.nombre) + '</div>' +
       '<div class="text-sm muted">' + esc(c.miRol || '') + ' · ' + l.length + ' estudiante' + (l.length === 1 ? '' : 's') + ' · ' + (c.leccionesActivas || 0) + ' lecciones activas</div></div>' +
       '<strong style="white-space:nowrap">' + pct + '%</strong></div>' +
@@ -95,7 +96,7 @@ async function cargarInicioDoc() {
   if (!borradores.length) html += '<div class="empty-state">No tienes cursos pendientes de publicar.</div>';
   borradores.forEach(c => {
     const faltan = (c.pendientesParaPublicar || []);
-    html += '<div onclick="goTo(\'cursos\')" style="padding:12px 0;border-top:1px solid var(--line);cursor:pointer">' +
+    html += '<div class="ini-doc-curso" onclick="setCtx(\'lec\',\'curso\',\'' + c.id + '\');goTo(\'lecciones\')" title="Abrir el contenido del curso" style="padding:12px 0;border-top:1px solid var(--line);cursor:pointer">' +
       '<div style="font-size:13.5px;font-weight:600">' + esc(c.nombre) + '</div>' +
       '<div class="text-sm muted">' + (faltan.length ? 'Falta: ' + esc(faltan.join(', ')) : 'Listo para que el Administrador lo publique') + '</div></div>';
   });

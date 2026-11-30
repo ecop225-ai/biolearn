@@ -96,9 +96,7 @@ function renderPerfil(cont) {
     '<div class="campo"><label>Nombre completo</label><input id="perfil-adm-nombre" value="' + esc(ADMIN.nombre) + '" disabled></div>' +
     '<div class="campo"><label>Correo electrónico</label><input id="perfil-adm-email" value="' + esc(ADMIN.email) + '" disabled></div>' +
     '<p class="text-sm muted" style="margin:0">Para corregir tus datos, comunícate con el administrador de BioLearn.</p>' +
-    '<h3 style="font-family:\'Fraunces\',serif;font-size:17px;margin:26px 0 16px">🔑 Seguridad</h3>' +
-    '<p class="text-sm muted" style="margin:0 0 12px">Por seguridad, te enviamos a tu correo un enlace de un solo uso para definir la nueva contraseña.</p>' +
-    '<button class="btn btn-ghost" onclick="solicitarCambioClave()">Enviar enlace para cambiar la contraseña</button></div>';
+    htmlSeguridadCuenta() + '</div>';  // cambio de contraseña con tres casillas (compartido/biolearn_cuenta.js)
   html += '<div class="card" style="flex:1;min-width:320px"><h3 style="font-family:\'Fraunces\',serif;font-size:17px;margin:0 0 16px">🛡️ Historial de acceso</h3>';
   html += '<p class="text-sm muted" style="margin:0">El historial de tus accesos estará disponible próximamente.</p>';
   html += '</div>';

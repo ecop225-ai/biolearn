@@ -79,6 +79,17 @@ public class CorreoService {
                         "El enlace vence en " + minutos + " minutos. Si no lo solicitaste, ignora este correo: tu contraseña no cambia."));
     }
 
+    /** Aviso de seguridad después de cambiar la contraseña desde «Mi perfil». */
+    public void cambioContrasena(String correo, String nombre) {
+        enviar(correo, "Tu contraseña de BioLearn cambió",
+                plantilla("Hola, " + nombre,
+                        "<p>La contraseña de tu cuenta de BioLearn se cambió desde «Mi perfil».</p>"
+                                + "<p>Si fuiste tú, no tienes que hacer nada. Si no lo reconoces, usa «Olvidé contraseña» "
+                                + "en la pantalla de inicio para crear una nueva y avisa al administrador.</p>",
+                        "Ir a BioLearn", urlAuth,
+                        "Este es un aviso automático de seguridad."));
+    }
+
     /** Factura: el detalle llega ya armado como filas HTML desde el servicio de pagos. */
     public void factura(String correo, String nombre, String numero, String filasHtml, String total, String pie) {
         String cuerpo = "<p>Tu pago fue aprobado. Este es el detalle de tu factura <strong>" + esc(numero) + "</strong>:</p>"

@@ -195,6 +195,7 @@ function renderSidebar() {
   });
   html += '</div><div class="sb-user"><div class="sb-avatar" style="background:var(--sage-soft);color:var(--sage)">' + esc(CONTADOR.nombre.split(' ').map(p=>p[0]).slice(0,2).join('')) + '</div>' +
     '<div class="sb-user-info"><div class="nombre">' + esc(CONTADOR.nombre) + '</div><div class="rol">' + esc(CONTADOR.cargo) + '</div></div></div>' +
+    botonAyudaSidebar('contador') +
     '<button class="sb-item" style="margin:0 12px 12px;width:calc(100% - 24px)" onclick="confirmarCerrarSesion()">' + iconSvg('logout') + '<span class="sb-item-label">Cerrar sesión</span></button>';
   document.getElementById('sidebar').innerHTML = html;
   document.getElementById('sidebar').classList.toggle('collapsed', SIDEBAR_COLLAPSED);

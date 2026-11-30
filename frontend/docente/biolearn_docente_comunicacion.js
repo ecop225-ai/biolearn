@@ -133,25 +133,50 @@ function enviarMensajeNuevo() {
    VISTA: PERFIL
 ================================================================ */
 function renderPerfil(cont) {
-  let html = '<div class="section-header"><div><h2>Mi perfil</h2><p class="subtitle">Edita tu información, revisa tus estadísticas y tu historial de acceso.</p></div></div>';
+  let html = '<div class="section-header"><div><h2>Mi perfil</h2><p class="subtitle">Consulta tus datos, tus estadísticas y la seguridad de tu cuenta.</p></div></div>';
   html += '<div class="flex gap-14 flex-wrap">';
   html += '<div class="card" style="flex:1;min-width:300px"><h3 style="font-size:17px;margin:0 0 16px">👤 Información personal</h3>' +
     '<div class="campo"><label>Nombre completo</label><input type="text" id="perfil-nombre" value="' + esc(DOCENTE.nombre) + '" disabled></div>' +
     '<div class="campo"><label>Correo electrónico</label><input type="text" id="perfil-email" value="' + esc(DOCENTE.email) + '" disabled></div>' +
     '<p class="text-sm muted" style="margin:0">Para corregir tus datos, comunícate con el administrador de BioLearn.</p>' +
-    '<h3 style="font-size:17px;margin:26px 0 16px">🔑 Seguridad</h3>' +
-    '<p class="text-sm muted" style="margin:0 0 12px">Por seguridad, te enviamos a tu correo un enlace de un solo uso para definir la nueva contraseña.</p>' +
-    '<button class="btn btn-ghost" onclick="solicitarCambioClave()">Enviar enlace para cambiar la contraseña</button></div>';
+    htmlSeguridadCuenta() + '</div>';  // cambio de contraseña con tres casillas (compartido/biolearn_cuenta.js)
   html += '<div class="card" style="flex:1;min-width:300px"><h3 style="font-size:17px;margin:0 0 16px">🏅 Mis estadísticas</h3>';
-  [['Cursos publicados', DATA.estadisticas.cursosPublicados], ['Estudiantes totales', DATA.estadisticas.estudiantesTotal],
-   ['Calificación promedio', DATA.estadisticas.calificacionPromedio], ['Tasa de finalización', DATA.estadisticas.tasaFinalizacion+'%']].forEach(([l,v]) => {
-    html += '<div class="flex justify-between text-sm" style="padding:8px 0;border-top:1px solid var(--line)"><span class="muted">' + l + '</span><span style="font-weight:700">' + v + '</span></div>';
-  });
+  html += '<div id="perfil-doc-estadisticas"><p class="text-sm muted" style="margin:0">Cargando tus estadísticas…</p></div>';
   html += '<h3 style="font-size:16px;margin:20px 0 12px">🛡️ Historial de acceso</h3>';
   html += '<p class="text-sm muted" style="margin:0">El historial de tus accesos estará disponible próximamente.</p>';
   html += '</div>';
   html += '</div>';
   cont.innerHTML = html;
+  cargarEstadisticasPerfilDoc();
+}
+
+/* Mis estadísticas con datos reales (antes eran cifras fijas del prototipo: 86 estudiantes, 4.6, 78 %).
+   Usa GET /api/docente/cursos y, por cada curso activo, GET /api/cursos/{id}/inscripciones, igual que el Inicio.
+   La calificación promedio se mostrará cuando exista el módulo de Evaluaciones. */
+async function cargarEstadisticasPerfilDoc() {
+  const caja = () => document.getElementById('perfil-doc-estadisticas');
+  let cursos;
+  try { cursos = (await pedirApi('GET', '/api/docente/cursos')) || []; }
+  catch (err) { if (caja()) caja().innerHTML = '<p class="text-sm muted" style="margin:0">No se pudieron cargar tus estadísticas: ' + esc(err.message) + '</p>'; return; }
+  const activos = cursos.filter(c => c.estado === 'activo');
+  const borradores = cursos.filter(c => c.estado === 'borrador');
+  const listas = await Promise.all(activos.map(c => pedirApi('GET', '/api/cursos/' + c.id + '/inscripciones').then(l => l || []).catch(() => [])));
+  const todas = listas.flat();
+  const conAcceso = todas.filter(i => i.estado === 'activa' || i.estado === 'completada');
+  const estudiantes = new Set(conAcceso.map(i => i.idEstudiante)).size;
+  const avance = conAcceso.length ? Math.round(conAcceso.reduce((s, i) => s + Number(i.porcentaje || 0), 0) / conAcceso.length) : 0;
+  const cuentan = todas.filter(i => ['activa', 'completada', 'vencida', 'cerrada'].includes(i.estado));
+  const terminadas = cuentan.filter(i => i.estado === 'completada' || i.estado === 'cerrada').length;
+  const tasa = cuentan.length ? Math.round(terminadas * 100 / cuentan.length) + ' %' : '—';
+  const fila = (l, v, id) => '<div class="flex justify-between text-sm" style="padding:8px 0;border-top:1px solid var(--line)"><span class="muted">' + l + '</span><span style="font-weight:700" id="' + id + '">' + v + '</span></div>';
+  if (!caja()) return;
+  caja().innerHTML =
+    fila('Cursos publicados', activos.length, 'est-doc-publicados') +
+    fila('Cursos en borrador', borradores.length, 'est-doc-borradores') +
+    fila('Estudiantes inscritos', estudiantes, 'est-doc-estudiantes') +
+    fila('Avance promedio', avance + ' %', 'est-doc-avance') +
+    fila('Tasa de finalización', tasa, 'est-doc-finalizacion') +
+    '<p class="text-sm muted" style="margin:10px 0 0">La calificación promedio aparecerá cuando se habilite el módulo de Evaluaciones.</p>';
 }
 function guardarPerfilDocente() { toast('Perfil actualizado'); }
 function actualizarPasswordDocente() { document.getElementById('perfil-pass').value = ''; toast('Contraseña actualizada'); }

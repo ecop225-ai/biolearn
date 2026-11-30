@@ -1,5 +1,6 @@
 package co.biolearn.controller;
 
+import co.biolearn.dto.CambiarPasswordRequest;
 import co.biolearn.dto.CompletarInvitacionRequest;
 import co.biolearn.dto.InstitucionPublicaResponse;
 import co.biolearn.dto.LoginRequest;
@@ -55,6 +56,14 @@ public class AuthController {
     @Operation(summary = "Confirma la nueva contraseña usando el token recibido por correo")
     public ResponseEntity<MensajeResponse> restablecerPassword(@Valid @RequestBody RestablecerPasswordRequest request) {
         return ResponseEntity.ok(authService.restablecerPassword(request));
+    }
+
+    @PutMapping("/cambiar-password")
+    @Operation(summary = "Cambia la contraseña del usuario con sesión iniciada; exige la contraseña actual (Mi perfil)")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<MensajeResponse> cambiarPassword(@AuthenticationPrincipal UserDetails userDetails,
+                                                           @Valid @RequestBody CambiarPasswordRequest request) {
+        return ResponseEntity.ok(authService.cambiarPassword(userDetails.getUsername(), request));
     }
 
     @GetMapping("/verificar-cuenta")

@@ -50,6 +50,15 @@ class CorreoServiceTest {
         assertThat(String.valueOf(m.getValue().getContent())).contains("?recuperar=r-1");
     }
 
+    @Test @DisplayName("Cambio de contraseña: aviso de seguridad con el enlace a BioLearn")
+    void cambioContrasena() throws Exception {
+        servicio(true, "").cambioContrasena("a@b.co", "Ana");
+        ArgumentCaptor<MimeMessage> m = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(sender, timeout(3000)).send(m.capture());
+        assertThat(m.getValue().getSubject()).isEqualTo("Tu contraseña de BioLearn cambió");
+        assertThat(String.valueOf(m.getValue().getContent())).contains("Olvidé contraseña").contains("http://front/auth.html");
+    }
+
     @Test @DisplayName("La plantilla escapa el HTML de los datos")
     void plantilla() {
         assertThat(CorreoService.plantilla("<b>Ana</b>", "<p>x</p>", "Ir", "http://x", "nota"))
