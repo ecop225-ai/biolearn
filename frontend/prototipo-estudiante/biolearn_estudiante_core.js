@@ -362,7 +362,7 @@ function goTo(key) {
 }
 
 function renderSidebar() {
-  let html = '<div class="sb-logo"><img src="'+LOGO_BIOLEARN_ICON+'" class="sb-logo-icon" alt="BioLearn" style="width:26px;height:auto;object-fit:contain"><span class="sb-logo-text">BioLearn</span></div>';
+  let html = '<div class="sb-logo"><img src="'+LOGO_BIOLEARN_ICON+'" class="sb-logo-icon" alt="BioLearn" width="26" height="47" style="width:26px;height:auto;object-fit:contain"><span class="sb-logo-text">BioLearn</span></div>';
   html += '<div class="sb-nav">';
   NAV_GROUPS.forEach(g => {
     if (g.title) html += '<div class="sb-group-title">' + esc(g.title) + '</div>';
@@ -407,7 +407,7 @@ function irDesdeNotificacion(id, target) { marcarLeida(id); if (target) goTo(tar
 function renderTopbar() {
   const unread = DATA.notificaciones.filter(n=>!n.leido).length;
   let html = '<div class="tb-left"><button class="tb-menu-btn" onclick="toggleSidebar()">☰</button></div>' +
-    '<div class="tb-notif-wrap"><button class="tb-notif-btn" onclick="toggleNotif()">' + iconSvg('bell') + '<span class="tb-notif-badge" id="notif-badge" style="display:'+(unread>0?'flex':'none')+'">'+unread+'</span></button>' +
+    '<div class="tb-notif-wrap"><button class="tb-notif-btn" onclick="toggleNotif()" aria-label="Notificaciones" title="Notificaciones">' + iconSvg('bell') + '<span class="tb-notif-badge" id="notif-badge" style="display:'+(unread>0?'flex':'none')+'">'+unread+'</span></button>' +
     '<div class="tb-notif-panel" id="notif-panel"><div class="tb-notif-header">Notificaciones</div>';
   if (DATA.notificaciones.length === 0) html += '<div class="empty-state">Las notificaciones estarán disponibles próximamente.</div>';
   DATA.notificaciones.forEach(n => {

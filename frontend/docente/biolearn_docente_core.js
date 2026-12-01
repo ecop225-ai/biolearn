@@ -449,7 +449,7 @@ function iconSvg(name) { return ICONS[name] || ''; }
 
 function renderSidebar() {
   const unread = DATA.notificaciones.filter(n => !n.leido).length;
-  let html = '<div class="sb-logo"><img src="'+LOGO_BIOLEARN_ICON+'" class="sb-logo-icon" alt="BioLearn" style="width:26px;height:auto;object-fit:contain"><span class="sb-logo-text">BioLearn</span></div>';
+  let html = '<div class="sb-logo"><img src="'+LOGO_BIOLEARN_ICON+'" class="sb-logo-icon" alt="BioLearn" width="26" height="47" style="width:26px;height:auto;object-fit:contain"><span class="sb-logo-text">BioLearn</span></div>';
   html += '<div class="sb-nav">';
   NAV_GROUPS.forEach(g => {
     html += '<div class="sb-group">';

@@ -80,8 +80,8 @@ function campoIconoHTML(id, icon, placeholder, value, type) {
   return '<div class="campo-icon-wrap"><input type="'+(type||'text')+'" id="'+id+'" value="'+esc(value||'')+'" placeholder="'+esc(placeholder||'')+'" oninput="onCampoInput()"><span class="campo-icon">'+icon+'</span></div>';
 }
 function campoPasswordHTML(id) {
-  return '<div class="campo-icon-wrap"><input type="password" id="'+id+'" placeholder="••••••••" oninput="onCampoInput()"><span class="campo-icon">🔒</span>' +
-    '<button type="button" class="campo-pass-toggle" onclick="togglePassword(\''+id+'\', this)">👁</button></div>';
+  return '<div class="campo-icon-wrap"><input type="password" class="con-toggle" id="'+id+'" placeholder="••••••••" oninput="onCampoInput()"><span class="campo-icon">🔒</span>' +
+    '<button type="button" class="campo-pass-toggle" aria-label="Mostrar u ocultar la contraseña" onclick="togglePassword(\''+id+'\', this)">👁</button></div>';
 }
 function togglePassword(id, btn) {
   const input = document.getElementById(id);

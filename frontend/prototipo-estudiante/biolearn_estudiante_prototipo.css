@@ -7,7 +7,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  --ink:#2A2118; --ink-soft:#8A6A4E; --bone:#F7F3EC; --bone-deep:#EFE6DA;
+  --ink:#2A2118; --ink-soft:#735740; --bone:#F7F3EC; --bone-deep:#EFE6DA;
   --panel:#FFFFFF; --line:#E8DCC8;
   --blue:#2C4A42; --blue-deep:#1C332C; --blue-soft:#E4EEE9;
   --amber:#C08A3E; --amber-soft:#F3E7D2;
