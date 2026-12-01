@@ -1,0 +1,718 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > InscripcionServiceImpl</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service.impl</a>
+</div>
+
+<h1>Coverage Summary for Class: InscripcionServiceImpl (co.biolearn.service.impl)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">InscripcionServiceImpl</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    97,9%
+  </span>
+  <span class="absValue">
+    (47/48)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    78,2%
+  </span>
+  <span class="absValue">
+    (204/261)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    96,6%
+  </span>
+  <span class="absValue">
+    (317/328)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service.impl;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.enums.RolUsuario;
+&nbsp;import co.biolearn.exception.RecursoNoEncontradoException;
+&nbsp;import co.biolearn.exception.SinPermisoException;
+&nbsp;import co.biolearn.exception.SolicitudInvalidaException;
+&nbsp;import co.biolearn.model.*;
+&nbsp;import co.biolearn.repository.*;
+&nbsp;import co.biolearn.service.InscripcionService;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;import org.springframework.transaction.annotation.Transactional;
+&nbsp;
+&nbsp;import java.math.BigDecimal;
+&nbsp;import java.math.RoundingMode;
+&nbsp;import java.text.Normalizer;
+&nbsp;import java.time.LocalDateTime;
+&nbsp;import java.util.*;
+&nbsp;
+&nbsp;/**
+&nbsp; * Inscripciones y aprendizaje del estudiante (Fase 3).
+&nbsp; * - Una inscripción en_reembolso (Pagos, Fase 2) queda en pausa: sin acceso hasta que se resuelva la solicitud.
+&nbsp; * - Solo cursos activos. Gratuito → inscripción activa; con precio → pendiente_pago (la activa el pago aprobado, activarPorPago).
+&nbsp; * - El código de inscripción de una contratación solo lo usan estudiantes de esa institución y vincula la inscripción.
+&nbsp; * - Retirarse y volver a inscribirse reactiva la misma inscripción (se conserva el progreso).
+&nbsp; * - Solo una inscripción activa (o completada) da acceso a las lecciones, materiales y recursos activos.
+&nbsp; * - Una lección con prerrequisito queda bloqueada hasta completarlo.
+&nbsp; * - Progreso: materiales vistos / materiales activos; 100 % completa la lección; todas las lecciones activas
+&nbsp; *   completas completan el curso.
+&nbsp; * - Acceso por tiempo (migración 011): el plazo para terminar empieza cuando el curso se activa (pago aprobado o
+&nbsp; *   inscripción gratuita) y dura curso.meses_para_terminar. Pasado sin terminar, la inscripción queda «vencida»
+&nbsp; *   (sin acceso, conserva el avance) y se renueva pagando de nuevo. Al completar el curso queda congelado en
+&nbsp; *   repaso (solo lectura, el avance no cambia) durante curso.meses_repaso; después queda «cerrada».
+&nbsp; *   El estado se calcula con las fechas en cada consulta (estadoVigente) y la revisión diaria lo guarda.
+&nbsp; */
+&nbsp;@Service
+&nbsp;@RequiredArgsConstructor
+&nbsp;public class InscripcionServiceImpl implements InscripcionService {
+&nbsp;
+<b class="fc">&nbsp;    static final Set&lt;String&gt; CON_ACCESO = Set.of(&quot;activa&quot;, &quot;completada&quot;);</b>
+<b class="fc">&nbsp;    static final java.time.format.DateTimeFormatter FECHA = java.time.format.DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;);</b>
+&nbsp;
+&nbsp;    private final CursoRepository cursoRepository;
+&nbsp;    private final InscripcionRepository inscripcionRepository;
+&nbsp;    private final ProgresoLeccionRepository progresoLeccionRepository;
+&nbsp;    private final ProgresoMaterialRepository progresoMaterialRepository;
+&nbsp;    private final LeccionRepository leccionRepository;
+&nbsp;    private final MaterialContenidoRepository materialRepository;
+&nbsp;    private final PerfilEstudianteRepository perfilEstudianteRepository;
+&nbsp;    private final PerfilDocenteRepository perfilDocenteRepository;
+&nbsp;    private final CursoDocenteRepository cursoDocenteRepository;
+&nbsp;    private final InstitucionCursoContratadoRepository contratacionRepository;
+&nbsp;    private final ContenidoCursoServiceImpl contenidoService;
+&nbsp;    private final PagoInscripcionRepository pagoInscripcionRepository;
+&nbsp;
+&nbsp;    // ── catálogo e inscripción ──────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public PerfilEstudianteResponse perfil(Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilDe(usuario);</b>
+<b class="fc">&nbsp;        return PerfilEstudianteResponse.builder()</b>
+<b class="fc">&nbsp;                .idEstudiante(est.getId()).nombre(usuario.getNombre() + &quot; &quot; + usuario.getApellido()).correo(usuario.getCorreo())</b>
+<b class="pc">&nbsp;                .idInstitucion(est.getInstitucion() != null ? est.getInstitucion().getId() : null)</b>
+<b class="pc">&nbsp;                .institucion(est.getInstitucion() != null ? est.getInstitucion().getNombre() : null)</b>
+<b class="pc">&nbsp;                .grado(est.getGrado() != null ? est.getGrado().getNombre() : null)</b>
+<b class="pc">&nbsp;                .area(est.getArea() != null ? est.getArea().getNombre() : null)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;CursoEstudianteResponse&gt; catalogo(Usuario usuario, String busqueda) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilDe(usuario);</b>
+<b class="fc">&nbsp;        String q = normalizar(busqueda);</b>
+<b class="fc">&nbsp;        return cursoRepository.findAll().stream()</b>
+<b class="fc">&nbsp;                .filter(c -&gt; &quot;activo&quot;.equals(c.getEstado()))</b>
+<b class="fc">&nbsp;                .filter(c -&gt; !leccionesActivas(c.getId()).isEmpty())                 // sin lecciones no se ofrece</b>
+<b class="fc">&nbsp;                .filter(c -&gt; !soloInstitucional(c) || deMiColegio(c, est))          // solo para colegios: lo ven sus estudiantes</b>
+<b class="pc">&nbsp;                .filter(c -&gt; q.isEmpty() || normalizar(c.getNombre() + &quot; &quot; + c.getArea().getNombre() + &quot; &quot; + (c.getCodigo() == null ? &quot;&quot; : c.getCodigo())).contains(q))</b>
+<b class="fc">&nbsp;                .sorted(Comparator.comparing(Curso::getNombre))</b>
+<b class="fc">&nbsp;                .map(c -&gt; aCurso(c, est, false))</b>
+<b class="fc">&nbsp;                .toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public CursoEstudianteResponse detalle(Integer idCurso, Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilDe(usuario);</b>
+<b class="fc">&nbsp;        Curso c = buscarCurso(idCurso);</b>
+<b class="fc">&nbsp;        boolean inscrito = inscripcionRepository.findByCurso_IdAndEstudiante_Id(idCurso, est.getId()).isPresent();</b>
+<b class="pc">&nbsp;        boolean ofrecido = &quot;activo&quot;.equals(c.getEstado()) &amp;&amp; !leccionesActivas(c.getId()).isEmpty() &amp;&amp; (!soloInstitucional(c) || deMiColegio(c, est));</b>
+<b class="pc">&nbsp;        if (!ofrecido &amp;&amp; !inscrito) throw new RecursoNoEncontradoException(&quot;El curso no existe o no está disponible&quot;);</b>
+<b class="nc">&nbsp;        return aCurso(c, est, true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public CursoEstudianteResponse buscarPorCodigo(String codigo, Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilDe(usuario);</b>
+<b class="fc">&nbsp;        InstitucionCursoContratado ct = contratacionValida(codigo, est);</b>
+<b class="nc">&nbsp;        CursoEstudianteResponse r = aCurso(ct.getCurso(), est, true);</b>
+<b class="nc">&nbsp;        r.setInstitucionCodigo(ct.getInstitucion().getNombre());</b>
+<b class="nc">&nbsp;        return r;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public InscripcionResponse inscribirse(InscripcionRequest req, Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilDe(usuario);</b>
+<b class="fc">&nbsp;        Curso curso = buscarCurso(req.getIdCurso());</b>
+<b class="fc">&nbsp;        if (!&quot;activo&quot;.equals(curso.getEstado())) throw new SolicitudInvalidaException(&quot;El curso no está disponible para inscripción&quot;);</b>
+<b class="fc">&nbsp;        InstitucionCursoContratado ct = null;</b>
+<b class="pc">&nbsp;        if (req.getCodigo() != null &amp;&amp; !req.getCodigo().isBlank()) {</b>
+<b class="fc">&nbsp;            ct = contratacionValida(req.getCodigo(), est);</b>
+<b class="fc">&nbsp;            if (!ct.getCurso().getId().equals(curso.getId())) throw new IllegalArgumentException(&quot;El código de inscripción no corresponde a este curso&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (leccionesActivas(curso.getId()).isEmpty())</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;El curso todavía no tiene lecciones disponibles; podrás inscribirte cuando se publiquen&quot;);</b>
+<b class="fc">&nbsp;        String estadoInicial = gratuito(curso) ? &quot;activa&quot; : &quot;pendiente_pago&quot;;</b>
+<b class="fc">&nbsp;        Optional&lt;Inscripcion&gt; previa = inscripcionRepository.findByCurso_IdAndEstudiante_Id(curso.getId(), est.getId());</b>
+<b class="pc">&nbsp;        if (soloInstitucional(curso) &amp;&amp; ct == null &amp;&amp; previa.map(Inscripcion::getContratacion).isEmpty())</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Este curso es solo para colegios: inscríbete con el código de inscripción que te dio tu colegio&quot;);</b>
+&nbsp;        Inscripcion insc;
+<b class="fc">&nbsp;        if (previa.isPresent()) {</b>
+<b class="fc">&nbsp;            insc = previa.get();</b>
+<b class="fc">&nbsp;            switch (estadoVigente(insc, LocalDateTime.now())) {</b>
+<b class="fc">&nbsp;                case &quot;retirada&quot;, &quot;vencida&quot; -&gt; insc.setEstado(estadoInicial);  // se reactiva o se renueva y conserva el progreso</b>
+<b class="fc">&nbsp;                case &quot;cerrada&quot; -&gt; throw new SolicitudInvalidaException(mensajeCerrada(insc));</b>
+<b class="fc">&nbsp;                case &quot;suspendida&quot; -&gt; throw new SolicitudInvalidaException(&quot;Tu inscripción en este curso está suspendida; comunícate con el administrador&quot;);</b>
+<b class="fc">&nbsp;                case &quot;en_reembolso&quot; -&gt; throw new SolicitudInvalidaException(&quot;Tienes una solicitud de reembolso en trámite para este curso&quot;);</b>
+<b class="fc">&nbsp;                default -&gt; throw new SolicitudInvalidaException(&quot;Ya estás inscrito en este curso&quot;);</b>
+&nbsp;            }
+<b class="pc">&nbsp;            if (ct != null) insc.setContratacion(ct);</b>
+&nbsp;        } else {
+<b class="fc">&nbsp;            insc = Inscripcion.builder().curso(curso).estudiante(est).contratacion(ct).estado(estadoInicial).build();</b>
+&nbsp;        }
+<b class="pc">&nbsp;        if (&quot;activa&quot;.equals(insc.getEstado()) &amp;&amp; sinPlazoVigente(insc)) iniciarPlazo(insc);   // gratuito: el plazo empieza ya</b>
+<b class="fc">&nbsp;        inscripcionRepository.save(insc);</b>
+<b class="fc">&nbsp;        if (&quot;activa&quot;.equals(insc.getEstado())) actualizarCompletacion(insc);</b>
+<b class="fc">&nbsp;        return aInscripcion(insc, false);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /**
+&nbsp;     * Renovar un curso vencido: con precio queda pendiente de pago (aparece en el carrito y el pago aprobado abre un
+&nbsp;     * plazo nuevo); gratuito se activa de inmediato con un plazo nuevo. El avance se conserva.
+&nbsp;     */
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public InscripcionResponse renovar(Integer idInscripcion, Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilDe(usuario);</b>
+<b class="fc">&nbsp;        Inscripcion insc = inscripcionRepository.findById(idInscripcion)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La inscripción indicada no existe&quot;));</b>
+<b class="fc">&nbsp;        if (!insc.getEstudiante().getId().equals(est.getId())) throw new SinPermisoException(&quot;Esta inscripción no es tuya&quot;);</b>
+<b class="fc">&nbsp;        String vigente = estadoVigente(insc, LocalDateTime.now());</b>
+<b class="fc">&nbsp;        if (&quot;cerrada&quot;.equals(vigente)) throw new SolicitudInvalidaException(mensajeCerrada(insc));</b>
+<b class="fc">&nbsp;        if (!&quot;vencida&quot;.equals(vigente))</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Solo se renueva un curso cuyo plazo venció (este curso está &quot; + vigente.replace(&#39;_&#39;, &#39; &#39;) + &quot;)&quot;);</b>
+<b class="pc">&nbsp;        if (!&quot;activo&quot;.equals(insc.getCurso().getEstado())) throw new SolicitudInvalidaException(&quot;El curso ya no está disponible para renovar&quot;);</b>
+<b class="fc">&nbsp;        if (gratuito(insc.getCurso())) {</b>
+<b class="fc">&nbsp;            insc.setEstado(&quot;activa&quot;);</b>
+<b class="fc">&nbsp;            iniciarPlazo(insc);</b>
+&nbsp;        } else {
+<b class="fc">&nbsp;            insc.setEstado(&quot;pendiente_pago&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        inscripcionRepository.save(insc);</b>
+<b class="fc">&nbsp;        if (&quot;activa&quot;.equals(insc.getEstado())) actualizarCompletacion(insc);</b>
+<b class="fc">&nbsp;        return aInscripcion(insc, false);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;InscripcionResponse&gt; misInscripciones(Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilDe(usuario);</b>
+<b class="fc">&nbsp;        return inscripcionRepository.findByEstudiante_IdOrderByFechaInscripcionDesc(est.getId()).stream().map(i -&gt; aInscripcion(i, false)).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public InscripcionResponse retirarse(Integer idInscripcion, Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilDe(usuario);</b>
+<b class="fc">&nbsp;        Inscripcion insc = inscripcionRepository.findById(idInscripcion)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La inscripción indicada no existe&quot;));</b>
+<b class="fc">&nbsp;        if (!insc.getEstudiante().getId().equals(est.getId())) throw new SinPermisoException(&quot;Esta inscripción no es tuya&quot;);</b>
+<b class="fc">&nbsp;        if (pagoInscripcionRepository.existsByInscripcion_IdAndPago_EstadoIn(insc.getId(), List.of(&quot;pendiente&quot;)))</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Tienes un pago en proceso para este curso; cancélalo o espera su resultado antes de retirarte&quot;);</b>
+<b class="pc">&nbsp;        switch (estadoVigente(insc, LocalDateTime.now())) {</b>
+<b class="fc">&nbsp;            case &quot;activa&quot;, &quot;pendiente_pago&quot; -&gt; insc.setEstado(&quot;retirada&quot;);</b>
+<b class="fc">&nbsp;            case &quot;completada&quot;, &quot;cerrada&quot; -&gt; throw new SolicitudInvalidaException(&quot;Ya completaste este curso; no puedes retirarte&quot;);</b>
+<b class="fc">&nbsp;            case &quot;vencida&quot; -&gt; throw new SolicitudInvalidaException(&quot;El plazo de este curso venció; puedes renovarlo cuando quieras&quot;);</b>
+<b class="nc">&nbsp;            case &quot;retirada&quot; -&gt; throw new SolicitudInvalidaException(&quot;Ya te retiraste de este curso&quot;);</b>
+<b class="fc">&nbsp;            case &quot;en_reembolso&quot; -&gt; throw new SolicitudInvalidaException(&quot;Tienes una solicitud de reembolso en trámite para este curso; cancélala o espera su resultado&quot;);</b>
+<b class="nc">&nbsp;            default -&gt; throw new SolicitudInvalidaException(&quot;Tu inscripción está suspendida; comunícate con el administrador&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return aInscripcion(inscripcionRepository.save(insc), false);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── lecciones y progreso ────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;LeccionEstudianteResponse&gt; lecciones(Integer idCurso, Usuario usuario) {
+<b class="fc">&nbsp;        Inscripcion insc = inscripcionConAcceso(idCurso, perfilDe(usuario));</b>
+<b class="fc">&nbsp;        Map&lt;Integer, ProgresoLeccion&gt; progreso = progresoPorLeccion(insc);</b>
+<b class="fc">&nbsp;        BigDecimal pc = porcentajeCurso(insc, progreso);</b>
+<b class="fc">&nbsp;        return leccionesActivas(idCurso).stream().map(l -&gt; aLeccion(l, insc, progreso, pc, false)).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public LeccionEstudianteResponse leccion(Integer idLeccion, Usuario usuario) {
+<b class="fc">&nbsp;        Leccion l = leccionActiva(idLeccion);</b>
+<b class="fc">&nbsp;        Inscripcion insc = inscripcionConAcceso(l.getCurso().getId(), perfilDe(usuario));</b>
+<b class="fc">&nbsp;        Map&lt;Integer, ProgresoLeccion&gt; progreso = progresoPorLeccion(insc);</b>
+<b class="fc">&nbsp;        exigirDesbloqueada(l, progreso);</b>
+<b class="fc">&nbsp;        ProgresoLeccion p = progreso.get(l.getId());</b>
+<b class="pc">&nbsp;        if (p == null &amp;&amp; !enRepaso(insc)) {                          // primera vez que la abre: en progreso (en repaso no cambia)</b>
+<b class="fc">&nbsp;            p = ProgresoLeccion.builder().inscripcion(insc).leccion(l).estado(&quot;en_progreso&quot;).iniciadoEn(LocalDateTime.now()).build();</b>
+<b class="fc">&nbsp;            progresoLeccionRepository.save(p);</b>
+<b class="fc">&nbsp;            progreso.put(l.getId(), p);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return aLeccion(l, insc, progreso, porcentajeCurso(insc, progreso), true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** El portal la llama al abrir un material: registra la primera apertura y devuelve el tiempo mínimo de revisión. */
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public AperturaMaterialResponse registrarApertura(Integer idMaterial, Usuario usuario) {
+<b class="fc">&nbsp;        MaterialContenido m = materialDisponible(idMaterial);</b>
+<b class="fc">&nbsp;        Inscripcion insc = inscripcionDesbloqueada(m, usuario);</b>
+<b class="fc">&nbsp;        if (enRepaso(insc)) {                                         // repaso: solo lectura, no se registra nada</b>
+<b class="fc">&nbsp;            boolean visto = progresoMaterialRepository.findByInscripcion_IdAndMaterial_Id(insc.getId(), idMaterial)</b>
+<b class="pc">&nbsp;                    .map(x -&gt; x.getVistoEn() != null).orElse(false);</b>
+<b class="fc">&nbsp;            long minimos = segundosMinimos(m);</b>
+<b class="fc">&nbsp;            return AperturaMaterialResponse.builder().idMaterial(idMaterial).tipo(m.getTipo())</b>
+<b class="fc">&nbsp;                    .segundosMinimos(minimos).segundosTranscurridos(minimos).visto(visto).modoRepaso(true).build();</b>
+&nbsp;        }
+<b class="fc">&nbsp;        ProgresoMaterial pm = progresoMaterialRepository.findByInscripcion_IdAndMaterial_Id(insc.getId(), idMaterial)</b>
+<b class="fc">&nbsp;                .orElseGet(() -&gt; progresoMaterialRepository.save(ProgresoMaterial.builder().inscripcion(insc).material(m).abiertoEn(LocalDateTime.now()).build()));</b>
+<b class="fc">&nbsp;        long transcurridos = Math.max(0, java.time.Duration.between(pm.getAbiertoEn(), LocalDateTime.now()).getSeconds());</b>
+<b class="fc">&nbsp;        return AperturaMaterialResponse.builder().idMaterial(idMaterial).tipo(m.getTipo())</b>
+<b class="pc">&nbsp;                .segundosMinimos(segundosMinimos(m)).segundosTranscurridos(transcurridos).visto(pm.getVistoEn() != null).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /**
+&nbsp;     * Marca el material como visto cuando el portal detecta que el estudiante cumplió el criterio de su tipo.
+&nbsp;     * El servidor exige que el material se haya abierto y que haya pasado su tiempo mínimo (migración 006),
+&nbsp;     * para que el progreso no pueda completarse llamando la API sin revisar el contenido. Ya no se puede desmarcar.
+&nbsp;     */
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public LeccionEstudianteResponse marcarVisto(Integer idMaterial, Usuario usuario) {
+<b class="fc">&nbsp;        MaterialContenido m = materialDisponible(idMaterial);</b>
+<b class="fc">&nbsp;        Inscripcion insc = inscripcionDesbloqueada(m, usuario);</b>
+<b class="fc">&nbsp;        Leccion l = m.getLeccion();</b>
+<b class="fc">&nbsp;        if (enRepaso(insc)) {                                         // curso completado y congelado: el avance no cambia</b>
+<b class="fc">&nbsp;            Map&lt;Integer, ProgresoLeccion&gt; progreso = progresoPorLeccion(insc);</b>
+<b class="fc">&nbsp;            return aLeccion(l, insc, progreso, porcentajeCurso(insc, progreso), true);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        ProgresoMaterial pm = progresoMaterialRepository.findByInscripcion_IdAndMaterial_Id(insc.getId(), idMaterial)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SolicitudInvalidaException(&quot;Abre el material antes de marcarlo como visto&quot;));</b>
+<b class="fc">&nbsp;        if (pm.getVistoEn() == null) {</b>
+<b class="fc">&nbsp;            long minimos = segundosMinimos(m);</b>
+<b class="fc">&nbsp;            long transcurridos = java.time.Duration.between(pm.getAbiertoEn(), LocalDateTime.now()).getSeconds();</b>
+<b class="fc">&nbsp;            if (transcurridos &lt; minimos)</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(&quot;Aún no has revisado el material el tiempo suficiente; faltan &quot; + (minimos - transcurridos) + &quot; segundos&quot;);</b>
+<b class="fc">&nbsp;            pm.setVistoEn(LocalDateTime.now());</b>
+<b class="fc">&nbsp;            progresoMaterialRepository.save(pm);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        Map&lt;Integer, ProgresoLeccion&gt; progreso = progresoPorLeccion(insc);</b>
+<b class="fc">&nbsp;        ProgresoLeccion p = recalcularLeccion(insc, l, progreso.get(l.getId()));</b>
+<b class="fc">&nbsp;        progreso.put(l.getId(), p);</b>
+<b class="fc">&nbsp;        actualizarCompletacion(insc);</b>
+<b class="fc">&nbsp;        return aLeccion(l, insc, progreso, porcentajeCurso(insc, progreso), true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Tiempo mínimo de revisión según el tipo: lectura y artículo 20 s, documento 30 s, video la mitad de su duración
+&nbsp;     *  (mínimo 30 s), laboratorio y juego la mitad de su duración (mínimo 60 s) o 2 minutos sin duración; tope 20 minutos. */
+&nbsp;    long segundosMinimos(MaterialContenido m) {
+<b class="fc">&nbsp;        Integer dur = null;</b>
+<b class="fc">&nbsp;        if (Set.of(&quot;video&quot;, &quot;laboratorio&quot;, &quot;juego&quot;).contains(m.getTipo())) {</b>
+<b class="fc">&nbsp;            Recurso principal = contenidoService.recursoPrincipal(m);</b>
+<b class="fc">&nbsp;            dur = principal != null ? principal.getDuracionMin() : null;</b>
+&nbsp;        }
+<b class="fc">&nbsp;        long s = switch (m.getTipo()) {</b>
+<b class="fc">&nbsp;            case &quot;documento&quot; -&gt; 30;</b>
+<b class="pc">&nbsp;            case &quot;video&quot; -&gt; dur != null &amp;&amp; dur &gt; 0 ? Math.max(30, dur * 30L) : 30;</b>
+<b class="pc">&nbsp;            case &quot;laboratorio&quot;, &quot;juego&quot; -&gt; dur != null &amp;&amp; dur &gt; 0 ? Math.max(60, dur * 30L) : 120;</b>
+<b class="fc">&nbsp;            default -&gt; 20;                                            // lectura y artículo</b>
+&nbsp;        };
+<b class="fc">&nbsp;        return Math.min(s, SEGUNDOS_MAXIMOS);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    static final long SEGUNDOS_MAXIMOS = 20 * 60;
+&nbsp;
+&nbsp;    private MaterialContenido materialDisponible(Integer idMaterial) {
+<b class="fc">&nbsp;        MaterialContenido m = materialRepository.findById(idMaterial)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El material indicado no existe&quot;));</b>
+<b class="fc">&nbsp;        if (!&quot;activo&quot;.equals(m.getEstado())) throw new RecursoNoEncontradoException(&quot;El material no está disponible&quot;);</b>
+<b class="fc">&nbsp;        return m;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Inscripcion inscripcionDesbloqueada(MaterialContenido m, Usuario usuario) {
+<b class="fc">&nbsp;        Leccion l = leccionActiva(m.getLeccion().getId());</b>
+<b class="fc">&nbsp;        Inscripcion insc = inscripcionConAcceso(l.getCurso().getId(), perfilDe(usuario));</b>
+<b class="fc">&nbsp;        exigirDesbloqueada(l, progresoPorLeccion(insc));</b>
+<b class="fc">&nbsp;        return insc;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Porcentaje = materiales vistos / materiales activos; 100 % completa la lección. */
+&nbsp;    ProgresoLeccion recalcularLeccion(Inscripcion insc, Leccion l, ProgresoLeccion p) {
+<b class="fc">&nbsp;        long activos = materialRepository.countByLeccion_IdAndEstado(l.getId(), &quot;activo&quot;);</b>
+<b class="fc">&nbsp;        long vistos = progresoMaterialRepository.contarVistosActivos(insc.getId(), l.getId());</b>
+<b class="fc">&nbsp;        if (p == null) p = ProgresoLeccion.builder().inscripcion(insc).leccion(l).iniciadoEn(LocalDateTime.now()).build();</b>
+<b class="pc">&nbsp;        BigDecimal pct = activos == 0 ? BigDecimal.ZERO : BigDecimal.valueOf(vistos * 100.0 / activos).setScale(2, RoundingMode.HALF_UP);</b>
+<b class="fc">&nbsp;        p.setPorcentaje(pct);</b>
+<b class="pc">&nbsp;        if (activos &gt; 0 &amp;&amp; vistos &gt;= activos) {</b>
+<b class="pc">&nbsp;            if (!&quot;completada&quot;.equals(p.getEstado())) p.setCompletadoEn(LocalDateTime.now());</b>
+<b class="fc">&nbsp;            p.setEstado(&quot;completada&quot;);</b>
+&nbsp;        } else {
+<b class="fc">&nbsp;            p.setEstado(&quot;en_progreso&quot;);</b>
+<b class="fc">&nbsp;            p.setCompletadoEn(null);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return progresoLeccionRepository.save(p);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /**
+&nbsp;     * Módulo de Pagos: el pago aprobado activa la inscripción pendiente. Si el estudiante ya había completado
+&nbsp;     * todas las lecciones (por ejemplo, antes de retirarse), queda completada.
+&nbsp;     */
+&nbsp;    public void activarPorPago(Inscripcion insc) {
+<b class="fc">&nbsp;        if (!&quot;pendiente_pago&quot;.equals(insc.getEstado())) return;</b>
+<b class="fc">&nbsp;        insc.setEstado(&quot;activa&quot;);</b>
+<b class="fc">&nbsp;        iniciarPlazo(insc);                                           // cada pago aprobado abre un plazo completo</b>
+<b class="fc">&nbsp;        inscripcionRepository.save(insc);</b>
+<b class="fc">&nbsp;        actualizarCompletacion(insc);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Pagos, Fase 2: avance del curso (0 a 100) para la regla de reembolso (menos del 20 %). */
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public BigDecimal avance(Inscripcion insc) {
+<b class="fc">&nbsp;        return porcentajeCurso(insc, progresoPorLeccion(insc));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /**
+&nbsp;     * El curso se completa cuando todas sus lecciones activas están completadas. Un curso completado queda congelado:
+&nbsp;     * si después se agregan lecciones no vuelve a activo (acceso por tiempo). Al completarlo empieza el repaso.
+&nbsp;     */
+&nbsp;    void actualizarCompletacion(Inscripcion insc) {
+<b class="pc">&nbsp;        if (!&quot;activa&quot;.equals(insc.getEstado())) return;</b>
+<b class="fc">&nbsp;        List&lt;Leccion&gt; activas = leccionesActivas(insc.getCurso().getId());</b>
+<b class="fc">&nbsp;        Map&lt;Integer, ProgresoLeccion&gt; progreso = progresoPorLeccion(insc);</b>
+<b class="pc">&nbsp;        boolean todas = !activas.isEmpty() &amp;&amp; activas.stream().allMatch(l -&gt; progreso.containsKey(l.getId()) &amp;&amp; &quot;completada&quot;.equals(progreso.get(l.getId()).getEstado()));</b>
+<b class="fc">&nbsp;        if (!todas) return;</b>
+<b class="fc">&nbsp;        insc.setEstado(&quot;completada&quot;);</b>
+<b class="pc">&nbsp;        if (insc.getFechaCompletacion() == null) insc.setFechaCompletacion(LocalDateTime.now());</b>
+<b class="pc">&nbsp;        if (insc.getRepasoHasta() == null) {</b>
+<b class="fc">&nbsp;            insc.setRepasoHasta(insc.getFechaCompletacion().plusMonths(mesesRepaso(insc.getCurso())));</b>
+<b class="fc">&nbsp;            insc.setAvisoRepasoEn(null);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        inscripcionRepository.save(insc);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── acceso por tiempo ───────────────────────────────────────────────────
+&nbsp;
+&nbsp;    /** Estado según las fechas, sin guardarlo: activa con el plazo vencido → vencida; completada con el repaso terminado → cerrada. */
+&nbsp;    public static String estadoVigente(Inscripcion i, LocalDateTime ahora) {
+<b class="fc">&nbsp;        if (&quot;activa&quot;.equals(i.getEstado()) &amp;&amp; i.getAccesoHasta() != null &amp;&amp; ahora.isAfter(i.getAccesoHasta())) return &quot;vencida&quot;;</b>
+<b class="fc">&nbsp;        if (&quot;completada&quot;.equals(i.getEstado()) &amp;&amp; i.getRepasoHasta() != null &amp;&amp; ahora.isAfter(i.getRepasoHasta())) return &quot;cerrada&quot;;</b>
+<b class="fc">&nbsp;        return i.getEstado();</b>
+&nbsp;    }
+&nbsp;
+<b class="fc">&nbsp;    static boolean enRepaso(Inscripcion i) { return &quot;completada&quot;.equals(estadoVigente(i, LocalDateTime.now())); }</b>
+&nbsp;
+&nbsp;    /** Abre un plazo nuevo para terminar el curso (pago aprobado, inscripción gratuita o renovación). */
+&nbsp;    void iniciarPlazo(Inscripcion insc) {
+<b class="fc">&nbsp;        LocalDateTime ahora = LocalDateTime.now();</b>
+<b class="fc">&nbsp;        insc.setAccesoDesde(ahora);</b>
+<b class="fc">&nbsp;        insc.setAccesoHasta(ahora.plusMonths(mesesParaTerminar(insc.getCurso())));</b>
+<b class="fc">&nbsp;        insc.setAvisoVencimientoEn(null);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static boolean sinPlazoVigente(Inscripcion i) {
+<b class="pc">&nbsp;        return i.getAccesoHasta() == null || LocalDateTime.now().isAfter(i.getAccesoHasta());</b>
+&nbsp;    }
+&nbsp;
+<b class="pc">&nbsp;    static int mesesParaTerminar(Curso c) { return c.getMesesParaTerminar() == null ? 12 : c.getMesesParaTerminar(); }</b>
+<b class="pc">&nbsp;    static int mesesRepaso(Curso c) { return c.getMesesRepaso() == null ? 6 : c.getMesesRepaso(); }</b>
+&nbsp;
+&nbsp;    private static String mensajeCerrada(Inscripcion i) {
+<b class="pc">&nbsp;        return &quot;El repaso de este curso terminó&quot; + (i.getRepasoHasta() != null ? &quot; el &quot; + i.getRepasoHasta().format(FECHA) : &quot;&quot;)</b>
+&nbsp;                + &quot;; conservas tu certificado y tus notas&quot;;
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Días que faltan para la fecha límite que aplica (terminar o repaso); null si no hay plazo corriendo. */
+&nbsp;    static Long diasRestantes(Inscripcion i, String vigente, LocalDateTime ahora) {
+<b class="fc">&nbsp;        LocalDateTime limite = &quot;activa&quot;.equals(vigente) ? i.getAccesoHasta() : &quot;completada&quot;.equals(vigente) ? i.getRepasoHasta() : null;</b>
+<b class="fc">&nbsp;        if (limite == null) return null;</b>
+<b class="fc">&nbsp;        return Math.max(0, java.time.temporal.ChronoUnit.DAYS.between(ahora.toLocalDate(), limite.toLocalDate()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── docente y Administrador ─────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;InscripcionResponse&gt; inscritos(Integer idCurso, Usuario usuario) {
+<b class="fc">&nbsp;        Curso curso = buscarCurso(idCurso);</b>
+<b class="fc">&nbsp;        if (usuario.getTipoUsuario() != RolUsuario.admin) {</b>
+<b class="fc">&nbsp;            boolean esDocente = perfilDocenteRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="fc">&nbsp;                    .flatMap(d -&gt; cursoDocenteRepository.findByCurso_IdAndDocente_Id(curso.getId(), d.getId()))</b>
+<b class="fc">&nbsp;                    .filter(a -&gt; &quot;activo&quot;.equals(a.getEstado())).isPresent();</b>
+<b class="pc">&nbsp;            if (!esDocente) throw new SinPermisoException(&quot;No eres docente de este curso&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return inscripcionRepository.findByCurso_IdOrderByFechaInscripcionAsc(idCurso).stream().map(i -&gt; aInscripcion(i, true)).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public InscripcionResponse cambiarEstado(Integer idInscripcion, CambiarEstadoRequest req) {
+<b class="fc">&nbsp;        Inscripcion insc = inscripcionRepository.findById(idInscripcion)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La inscripción indicada no existe&quot;));</b>
+<b class="pc">&nbsp;        String nuevo = req.getEstado() == null ? &quot;&quot; : req.getEstado().trim().toLowerCase();</b>
+<b class="fc">&nbsp;        if (!Set.of(&quot;suspendida&quot;, &quot;activa&quot;).contains(nuevo)) throw new IllegalArgumentException(&quot;Estado no válido. El Administrador puede usar: suspendida o activa&quot;);</b>
+<b class="pc">&nbsp;        if (nuevo.equals(insc.getEstado())) throw new SolicitudInvalidaException(&quot;La inscripción ya está en estado &quot; + nuevo);</b>
+<b class="pc">&nbsp;        if (&quot;suspendida&quot;.equals(nuevo) &amp;&amp; !Set.of(&quot;activa&quot;, &quot;completada&quot;, &quot;pendiente_pago&quot;).contains(insc.getEstado()))</b>
+<b class="nc">&nbsp;            throw new SolicitudInvalidaException(&quot;Solo se suspende una inscripción activa, completada o pendiente de pago&quot;);</b>
+<b class="fc">&nbsp;        if (&quot;activa&quot;.equals(nuevo) &amp;&amp; !&quot;suspendida&quot;.equals(insc.getEstado()))</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Solo se reactiva una inscripción suspendida&quot;);</b>
+&nbsp;        // Reactivar devuelve el estado que tenía: completada si ya lo había terminado (conserva sus fechas)
+<b class="fc">&nbsp;        insc.setEstado(&quot;activa&quot;.equals(nuevo) &amp;&amp; insc.getFechaCompletacion() != null ? &quot;completada&quot; : nuevo);</b>
+<b class="fc">&nbsp;        inscripcionRepository.save(insc);</b>
+<b class="fc">&nbsp;        if (&quot;activa&quot;.equals(insc.getEstado())) actualizarCompletacion(insc);</b>
+<b class="fc">&nbsp;        return aInscripcion(insc, true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── reglas auxiliares ───────────────────────────────────────────────────
+&nbsp;
+<b class="fc">&nbsp;    private static boolean soloInstitucional(Curso c) { return Boolean.TRUE.equals(c.getSoloInstitucional()); }</b>
+&nbsp;
+&nbsp;    /** El colegio del estudiante contrató el curso. */
+&nbsp;    private boolean deMiColegio(Curso c, PerfilEstudiante est) {
+<b class="fc">&nbsp;        return est.getInstitucion() != null &amp;&amp; contratacionRepository.existsByCurso_IdAndInstitucion_Id(c.getId(), est.getInstitucion().getId());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private InstitucionCursoContratado contratacionValida(String codigo, PerfilEstudiante est) {
+<b class="pc">&nbsp;        String c = codigo == null ? &quot;&quot; : codigo.trim().toUpperCase();</b>
+<b class="fc">&nbsp;        InstitucionCursoContratado ct = contratacionRepository.findByCodigoInscripcion(c)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El código de inscripción no existe&quot;));</b>
+<b class="fc">&nbsp;        if (est.getInstitucion() == null || !est.getInstitucion().getId().equals(ct.getInstitucion().getId()))</b>
+<b class="fc">&nbsp;            throw new SinPermisoException(&quot;El código pertenece a otra institución; solo lo usan los estudiantes de &quot; + ct.getInstitucion().getNombre());</b>
+<b class="pc">&nbsp;        if (!&quot;activo&quot;.equals(ct.getCurso().getEstado())) throw new SolicitudInvalidaException(&quot;El curso de este código no está disponible para inscripción&quot;);</b>
+<b class="fc">&nbsp;        return ct;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Inscripcion inscripcionConAcceso(Integer idCurso, PerfilEstudiante est) {
+<b class="fc">&nbsp;        Inscripcion insc = inscripcionRepository.findByCurso_IdAndEstudiante_Id(idCurso, est.getId())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SinPermisoException(&quot;No estás inscrito en este curso&quot;));</b>
+<b class="fc">&nbsp;        String vigente = estadoVigente(insc, LocalDateTime.now());</b>
+<b class="fc">&nbsp;        if (CON_ACCESO.contains(vigente)) return insc;</b>
+<b class="pc">&nbsp;        throw new SinPermisoException(switch (vigente) {</b>
+<b class="pc">&nbsp;            case &quot;vencida&quot; -&gt; &quot;El plazo para terminar este curso venció&quot; + (insc.getAccesoHasta() != null ? &quot; el &quot; + insc.getAccesoHasta().format(FECHA) : &quot;&quot;)</b>
+&nbsp;                    + &quot;; renuévalo para seguir (conservas tu avance)&quot;;
+<b class="fc">&nbsp;            case &quot;cerrada&quot; -&gt; mensajeCerrada(insc);</b>
+<b class="pc">&nbsp;            case &quot;pendiente_pago&quot; -&gt; insc.getAccesoDesde() != null</b>
+<b class="nc">&nbsp;                    ? &quot;Tu renovación está pendiente de pago; podrás ver las lecciones cuando se confirme&quot;</b>
+<b class="fc">&nbsp;                    : &quot;Tu inscripción está pendiente de pago; podrás ver las lecciones cuando se confirme&quot;;</b>
+<b class="nc">&nbsp;            case &quot;suspendida&quot; -&gt; &quot;Tu inscripción está suspendida; comunícate con el administrador&quot;;</b>
+<b class="fc">&nbsp;            case &quot;en_reembolso&quot; -&gt; &quot;Tienes una solicitud de reembolso en trámite para este curso; el acceso vuelve si se rechaza o la cancelas&quot;;</b>
+<b class="fc">&nbsp;            default -&gt; &quot;Te retiraste de este curso; vuelve a inscribirte para ver las lecciones&quot;;</b>
+&nbsp;        });
+&nbsp;    }
+&nbsp;
+&nbsp;    private void exigirDesbloqueada(Leccion l, Map&lt;Integer, ProgresoLeccion&gt; progreso) {
+<b class="fc">&nbsp;        if (bloqueada(l, progreso)) throw new SolicitudInvalidaException(&quot;Completa primero la lección «&quot; + l.getPrerequisito().getNombre() + &quot;»&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    static boolean bloqueada(Leccion l, Map&lt;Integer, ProgresoLeccion&gt; progreso) {
+<b class="fc">&nbsp;        Leccion pre = l.getPrerequisito();</b>
+<b class="fc">&nbsp;        if (pre == null || !&quot;activa&quot;.equals(pre.getEstado())) return false;     // un prerrequisito inactivo no bloquea</b>
+<b class="fc">&nbsp;        ProgresoLeccion p = progreso.get(pre.getId());</b>
+<b class="pc">&nbsp;        return p == null || !&quot;completada&quot;.equals(p.getEstado());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Map&lt;Integer, ProgresoLeccion&gt; progresoPorLeccion(Inscripcion insc) {
+<b class="fc">&nbsp;        Map&lt;Integer, ProgresoLeccion&gt; m = new HashMap&lt;&gt;();</b>
+<b class="fc">&nbsp;        progresoLeccionRepository.findByInscripcion_Id(insc.getId()).forEach(p -&gt; m.put(p.getLeccion().getId(), p));</b>
+<b class="fc">&nbsp;        return m;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private List&lt;Leccion&gt; leccionesActivas(Integer idCurso) {
+<b class="fc">&nbsp;        return leccionRepository.findByCurso_IdOrderByOrdenAsc(idCurso).stream().filter(l -&gt; &quot;activa&quot;.equals(l.getEstado())).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Promedio del porcentaje de las lecciones activas. */
+&nbsp;    private BigDecimal porcentajeCurso(Inscripcion insc, Map&lt;Integer, ProgresoLeccion&gt; progreso) {
+<b class="fc">&nbsp;        List&lt;Leccion&gt; activas = leccionesActivas(insc.getCurso().getId());</b>
+<b class="pc">&nbsp;        if (activas.isEmpty()) return BigDecimal.ZERO;</b>
+<b class="fc">&nbsp;        BigDecimal suma = activas.stream().map(l -&gt; progreso.containsKey(l.getId()) ? progreso.get(l.getId()).getPorcentaje() : BigDecimal.ZERO)</b>
+<b class="fc">&nbsp;                .reduce(BigDecimal.ZERO, BigDecimal::add);</b>
+<b class="fc">&nbsp;        return suma.divide(BigDecimal.valueOf(activas.size()), 2, RoundingMode.HALF_UP);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Leccion leccionActiva(Integer id) {
+<b class="fc">&nbsp;        Leccion l = leccionRepository.findById(id).orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La lección indicada no existe&quot;));</b>
+<b class="fc">&nbsp;        if (!&quot;activa&quot;.equals(l.getEstado())) throw new RecursoNoEncontradoException(&quot;La lección no está disponible&quot;);</b>
+<b class="fc">&nbsp;        return l;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private PerfilEstudiante perfilDe(Usuario usuario) {
+<b class="fc">&nbsp;        return perfilEstudianteRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SinPermisoException(&quot;Esta función es exclusiva de los estudiantes&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Curso buscarCurso(Integer id) {
+<b class="fc">&nbsp;        return cursoRepository.findById(id).orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El curso indicado no existe&quot;));</b>
+&nbsp;    }
+&nbsp;
+<b class="pc">&nbsp;    private static boolean gratuito(Curso c) { return c.getPrecio() == null || c.getPrecio().compareTo(BigDecimal.ZERO) == 0; }</b>
+&nbsp;
+&nbsp;    private static String normalizar(String s) {
+<b class="pc">&nbsp;        if (s == null) return &quot;&quot;;</b>
+<b class="nc">&nbsp;        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll(&quot;\\p{M}&quot;, &quot;&quot;).toLowerCase().trim();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── conversión ──────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    private CursoEstudianteResponse aCurso(Curso c, PerfilEstudiante est, boolean conLecciones) {
+<b class="fc">&nbsp;        Optional&lt;Inscripcion&gt; insc = inscripcionRepository.findByCurso_IdAndEstudiante_Id(c.getId(), est.getId());</b>
+<b class="fc">&nbsp;        boolean deMiColegio = deMiColegio(c, est);</b>
+<b class="fc">&nbsp;        List&lt;Leccion&gt; activas = leccionesActivas(c.getId());</b>
+<b class="fc">&nbsp;        PerfilDocente t = c.getDocenteTitular();</b>
+<b class="fc">&nbsp;        return CursoEstudianteResponse.builder()</b>
+<b class="fc">&nbsp;                .id(c.getId()).nombre(c.getNombre()).codigo(c.getCodigo()).color(c.getColor()).imagenPortada(c.getImagenPortada())</b>
+<b class="pc">&nbsp;                .descripcion(c.getDescripcion()).objetivos(c.getObjetivos()).infoEstudiante(conLecciones ? c.getInfoEstudiante() : null)</b>
+<b class="fc">&nbsp;                .area(c.getArea().getNombre()).grado(c.getGrado().getNombre())</b>
+<b class="fc">&nbsp;                .precio(c.getPrecio()).gratuito(gratuito(c))</b>
+<b class="pc">&nbsp;                .creditos(c.getCreditos() == null || c.getCreditos() == 0 ? null : c.getCreditos()).horasEstimadas(c.getHorasEstimadas())</b>
+<b class="pc">&nbsp;                .docenteTitular(t != null ? t.getUsuario().getNombre() + &quot; &quot; + t.getUsuario().getApellido() : null)</b>
+<b class="fc">&nbsp;                .totalLecciones(activas.size()).deMiColegio(deMiColegio).soloInstitucional(soloInstitucional(c))</b>
+<b class="fc">&nbsp;                .idInscripcion(insc.map(Inscripcion::getId).orElse(null))</b>
+<b class="fc">&nbsp;                .estadoInscripcion(insc.map(i -&gt; estadoVigente(i, LocalDateTime.now())).orElse(null))</b>
+<b class="fc">&nbsp;                .porcentaje(insc.filter(i -&gt; CON_ACCESO.contains(i.getEstado())).map(i -&gt; porcentajeCurso(i, progresoPorLeccion(i))).orElse(null))</b>
+<b class="fc">&nbsp;                .mesesParaTerminar(mesesParaTerminar(c)).mesesRepaso(mesesRepaso(c))</b>
+<b class="pc">&nbsp;                .lecciones(conLecciones ? activas.stream().map(Leccion::getNombre).toList() : null)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private InscripcionResponse aInscripcion(Inscripcion i, boolean conEstudiante) {
+<b class="fc">&nbsp;        Curso c = i.getCurso();</b>
+<b class="fc">&nbsp;        Map&lt;Integer, ProgresoLeccion&gt; progreso = progresoPorLeccion(i);</b>
+<b class="fc">&nbsp;        List&lt;Leccion&gt; activas = leccionesActivas(c.getId());</b>
+<b class="pc">&nbsp;        long completadas = activas.stream().filter(l -&gt; progreso.containsKey(l.getId()) &amp;&amp; &quot;completada&quot;.equals(progreso.get(l.getId()).getEstado())).count();</b>
+<b class="fc">&nbsp;        Usuario u = i.getEstudiante().getUsuario();</b>
+<b class="fc">&nbsp;        LocalDateTime ahora = LocalDateTime.now();</b>
+<b class="fc">&nbsp;        String vigente = estadoVigente(i, ahora);</b>
+<b class="fc">&nbsp;        return InscripcionResponse.builder()</b>
+<b class="fc">&nbsp;                .id(i.getId()).idCurso(c.getId()).curso(c.getNombre()).codigoCurso(c.getCodigo()).color(c.getColor()).imagenPortada(c.getImagenPortada())</b>
+<b class="fc">&nbsp;                .precio(c.getPrecio()).estado(vigente).fechaInscripcion(i.getFechaInscripcion()).fechaCompletacion(i.getFechaCompletacion())</b>
+<b class="fc">&nbsp;                .accesoDesde(i.getAccesoDesde()).accesoHasta(i.getAccesoHasta()).repasoHasta(i.getRepasoHasta())</b>
+<b class="fc">&nbsp;                .diasRestantes(diasRestantes(i, vigente, ahora)).modoRepaso(&quot;completada&quot;.equals(vigente))</b>
+<b class="fc">&nbsp;                .renovacion(&quot;pendiente_pago&quot;.equals(vigente) &amp;&amp; i.getAccesoDesde() != null)</b>
+<b class="fc">&nbsp;                .mesesParaTerminar(mesesParaTerminar(c)).mesesRepaso(mesesRepaso(c))</b>
+<b class="fc">&nbsp;                .institucion(i.getContratacion() != null ? i.getContratacion().getInstitucion().getNombre() : null)</b>
+<b class="fc">&nbsp;                .porcentaje(porcentajeCurso(i, progreso)).leccionesCompletadas(completadas).totalLecciones(activas.size())</b>
+<b class="fc">&nbsp;                .idEstudiante(conEstudiante ? i.getEstudiante().getId() : null)</b>
+<b class="fc">&nbsp;                .estudiante(conEstudiante ? u.getNombre() + &quot; &quot; + u.getApellido() : null)</b>
+<b class="fc">&nbsp;                .correo(conEstudiante ? u.getCorreo() : null)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private LeccionEstudianteResponse aLeccion(Leccion l, Inscripcion insc, Map&lt;Integer, ProgresoLeccion&gt; progreso, BigDecimal pc, boolean conContenido) {
+<b class="fc">&nbsp;        ProgresoLeccion p = progreso.get(l.getId());</b>
+<b class="fc">&nbsp;        long activos = materialRepository.countByLeccion_IdAndEstado(l.getId(), &quot;activo&quot;);</b>
+<b class="fc">&nbsp;        long vistos = progresoMaterialRepository.contarVistosActivos(insc.getId(), l.getId());</b>
+<b class="fc">&nbsp;        List&lt;LeccionEstudianteResponse.MaterialEstudiante&gt; materiales = null;</b>
+<b class="fc">&nbsp;        if (conContenido) {</b>
+<b class="fc">&nbsp;            Set&lt;Integer&gt; idsVistos = new HashSet&lt;&gt;(progresoMaterialRepository.idsVistos(insc.getId()));</b>
+<b class="fc">&nbsp;            Map&lt;Integer, Long&gt; minimos = new HashMap&lt;&gt;();</b>
+<b class="fc">&nbsp;            materialRepository.findByLeccion_IdOrderByOrdenAsc(l.getId()).forEach(x -&gt; minimos.put(x.getId(), segundosMinimos(x)));</b>
+<b class="fc">&nbsp;            materiales = contenidoService.aLeccion(l, true).getMateriales().stream()</b>
+<b class="fc">&nbsp;                    .filter(m -&gt; &quot;activo&quot;.equals(m.getEstado()))</b>
+<b class="fc">&nbsp;                    .peek(m -&gt; m.setRecursos(m.getRecursos().stream().filter(r -&gt; &quot;activo&quot;.equals(r.getEstado())).toList()))</b>
+<b class="fc">&nbsp;                    .map(m -&gt; LeccionEstudianteResponse.MaterialEstudiante.builder().visto(idsVistos.contains(m.getId()))</b>
+<b class="nc">&nbsp;                            .segundosMinimos(minimos.getOrDefault(m.getId(), 20L)).material(m).build())</b>
+<b class="fc">&nbsp;                    .toList();</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return LeccionEstudianteResponse.builder()</b>
+<b class="fc">&nbsp;                .id(l.getId()).idCurso(l.getCurso().getId()).curso(l.getCurso().getNombre())</b>
+<b class="fc">&nbsp;                .nombre(l.getNombre()).descripcion(l.getDescripcion()).tipo(l.getTipo()).orden(l.getOrden()).imagenPortada(l.getImagenPortada())</b>
+<b class="fc">&nbsp;                .idPrerequisito(l.getPrerequisito() != null ? l.getPrerequisito().getId() : null)</b>
+<b class="fc">&nbsp;                .prerequisito(l.getPrerequisito() != null ? l.getPrerequisito().getNombre() : null)</b>
+<b class="fc">&nbsp;                .bloqueada(bloqueada(l, progreso))</b>
+<b class="fc">&nbsp;                .estadoProgreso(p != null ? p.getEstado() : &quot;pendiente&quot;)</b>
+<b class="fc">&nbsp;                .porcentaje(p != null ? p.getPorcentaje() : BigDecimal.ZERO)</b>
+<b class="fc">&nbsp;                .materialesVistos(vistos).totalMateriales(activos)</b>
+<b class="fc">&nbsp;                .porcentajeCurso(pc).estadoInscripcion(estadoVigente(insc, LocalDateTime.now())).modoRepaso(enRepaso(insc))</b>
+<b class="fc">&nbsp;                .repasoHasta(insc.getRepasoHasta())</b>
+<b class="fc">&nbsp;                .materiales(materiales)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

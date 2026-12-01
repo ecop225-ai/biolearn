@@ -1,0 +1,203 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > AuthController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: AuthController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">AuthController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/10)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/11)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.CambiarPasswordRequest;
+&nbsp;import co.biolearn.dto.CompletarInvitacionRequest;
+&nbsp;import co.biolearn.dto.InstitucionPublicaResponse;
+&nbsp;import co.biolearn.dto.LoginRequest;
+&nbsp;import co.biolearn.dto.LoginResponse;
+&nbsp;import co.biolearn.dto.MensajeResponse;
+&nbsp;import co.biolearn.dto.RecuperarPasswordRequest;
+&nbsp;import co.biolearn.dto.ReenviarVerificacionRequest;
+&nbsp;import co.biolearn.dto.RegistroEstudianteRequest;
+&nbsp;import co.biolearn.dto.RestablecerPasswordRequest;
+&nbsp;import co.biolearn.dto.UsuarioResponse;
+&nbsp;import co.biolearn.service.AuthService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.servlet.http.HttpServletRequest;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.core.annotation.AuthenticationPrincipal;
+&nbsp;import org.springframework.security.core.userdetails.UserDetails;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api/auth&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@Tag(name = &quot;Autenticación&quot;, description = &quot;Login, registro, recuperación de contraseña y activación de cuentas&quot;)
+&nbsp;public class AuthController {
+&nbsp;
+&nbsp;    private final AuthService authService;
+&nbsp;
+&nbsp;    @PostMapping(&quot;/login&quot;)
+&nbsp;    @Operation(summary = &quot;Inicia sesión y devuelve un token JWT&quot;)
+&nbsp;    public ResponseEntity&lt;LoginResponse&gt; login(@Valid @RequestBody LoginRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(authService.login(request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/registro&quot;)
+&nbsp;    @Operation(summary = &quot;Registro público de un estudiante (independiente o afiliado a una institución)&quot;)
+&nbsp;    public ResponseEntity&lt;UsuarioResponse&gt; registrarEstudiante(@Valid @RequestBody RegistroEstudianteRequest request) {
+<b class="nc">&nbsp;        UsuarioResponse creado = authService.registrarEstudiante(request);</b>
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED).body(creado);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/recuperar-password&quot;)
+&nbsp;    @Operation(summary = &quot;Solicita el enlace para restablecer la contraseña&quot;)
+&nbsp;    public ResponseEntity&lt;MensajeResponse&gt; recuperarPassword(@Valid @RequestBody RecuperarPasswordRequest request,
+&nbsp;                                                               HttpServletRequest httpRequest) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(authService.solicitarRecuperacion(request, httpRequest.getRemoteAddr()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/restablecer-password&quot;)
+&nbsp;    @Operation(summary = &quot;Confirma la nueva contraseña usando el token recibido por correo&quot;)
+&nbsp;    public ResponseEntity&lt;MensajeResponse&gt; restablecerPassword(@Valid @RequestBody RestablecerPasswordRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(authService.restablecerPassword(request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PutMapping(&quot;/cambiar-password&quot;)
+&nbsp;    @Operation(summary = &quot;Cambia la contraseña del usuario con sesión iniciada; exige la contraseña actual (Mi perfil)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    public ResponseEntity&lt;MensajeResponse&gt; cambiarPassword(@AuthenticationPrincipal UserDetails userDetails,
+&nbsp;                                                           @Valid @RequestBody CambiarPasswordRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(authService.cambiarPassword(userDetails.getUsername(), request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/verificar-cuenta&quot;)
+&nbsp;    @Operation(summary = &quot;Activa la cuenta a partir del enlace de verificación enviado al registrarse (estudiantes)&quot;)
+&nbsp;    public ResponseEntity&lt;MensajeResponse&gt; verificarCuenta(@RequestParam String token) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(authService.verificarCuenta(token));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/reenviar-verificacion&quot;)
+&nbsp;    @Operation(summary = &quot;Genera un nuevo enlace de verificación para un estudiante cuya cuenta sigue pendiente (el anterior deja de ser válido)&quot;)
+&nbsp;    public ResponseEntity&lt;MensajeResponse&gt; reenviarVerificacion(@Valid @RequestBody ReenviarVerificacionRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(authService.reenviarVerificacion(request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/validar-codigo-institucion&quot;)
+&nbsp;    @Operation(summary = &quot;Valida un código de afiliación durante el registro (existe, institución activa y con cupos) y devuelve el nombre de la institución&quot;)
+&nbsp;    public ResponseEntity&lt;InstitucionPublicaResponse&gt; validarCodigoInstitucion(@RequestParam String codigo) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(authService.validarCodigoInstitucion(codigo));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/completar-invitacion&quot;)
+&nbsp;    @Operation(summary = &quot;Activa la cuenta de un Docente, Contador o Supervisor definiendo su contraseña a partir del token de invitación&quot;)
+&nbsp;    public ResponseEntity&lt;MensajeResponse&gt; completarInvitacion(@Valid @RequestBody CompletarInvitacionRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(authService.completarInvitacion(request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/me&quot;)
+&nbsp;    @Operation(summary = &quot;Devuelve los datos del usuario autenticado (requiere token JWT)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    public ResponseEntity&lt;UsuarioResponse&gt; obtenerUsuarioActual(@AuthenticationPrincipal UserDetails userDetails) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(authService.obtenerUsuarioActual(userDetails.getUsername()));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

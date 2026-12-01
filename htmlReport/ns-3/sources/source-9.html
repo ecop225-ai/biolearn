@@ -1,0 +1,150 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > EstudianteActividadController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: EstudianteActividadController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">EstudianteActividadController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/3)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/3)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.security.CustomUserDetails;
+&nbsp;import co.biolearn.service.ActividadService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.security.core.annotation.AuthenticationPrincipal;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/** Actividades del estudiante (migración 012): las de sus cursos con acceso, su fecha límite, su entrega y su nota. */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api/estudiante&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;@PreAuthorize(&quot;hasRole(&#39;ESTUDIANTE&#39;)&quot;)
+&nbsp;@Tag(name = &quot;Estudiante: actividades&quot;, description = &quot;Actividades de mis cursos, entregas y calificaciones&quot;)
+&nbsp;public class EstudianteActividadController {
+&nbsp;
+&nbsp;    private final ActividadService servicio;
+&nbsp;
+&nbsp;    @GetMapping(&quot;/actividades&quot;)
+&nbsp;    @Operation(summary = &quot;Mis actividades de todos mis cursos con acceso, ordenadas por mi fecha límite&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;ActividadResponse&gt;&gt; mias(@AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.misActividades(u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/cursos/{idCurso}/actividades&quot;)
+&nbsp;    @Operation(summary = &quot;Actividades de un curso en el que estoy inscrito&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;ActividadResponse&gt;&gt; delCurso(@PathVariable Integer idCurso, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.actividadesDelCurso(idCurso, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PutMapping(&quot;/actividades/{id}/entrega&quot;)
+&nbsp;    @Operation(summary = &quot;Entrega (o vuelve a entregar) la actividad con un archivo subido antes con POST /api/archivos&quot;)
+&nbsp;    public ResponseEntity&lt;ActividadResponse&gt; entregar(@PathVariable Integer id, @Valid @RequestBody EntregaActividadRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.entregar(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

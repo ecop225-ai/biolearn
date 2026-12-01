@@ -1,0 +1,517 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > UsuarioServiceImpl</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service.impl</a>
+</div>
+
+<h1>Coverage Summary for Class: UsuarioServiceImpl (co.biolearn.service.impl)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">UsuarioServiceImpl</td>
+<td class="coverageStat">
+  <span class="percent">
+    93,3%
+  </span>
+  <span class="absValue">
+    (14/15)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    83,9%
+  </span>
+  <span class="absValue">
+    (99/118)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    96,7%
+  </span>
+  <span class="absValue">
+    (176/182)
+  </span>
+</td>
+</tr>
+  <tr>
+    <td class="name">UsuarioServiceImpl$1</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (2/2)
+  </span>
+</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+<td class="coverageStat">
+  <span class="percent">
+    93,8%
+  </span>
+  <span class="absValue">
+    (15/16)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    83,9%
+  </span>
+  <span class="absValue">
+    (99/118)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    96,7%
+  </span>
+  <span class="absValue">
+    (178/184)
+  </span>
+</td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service.impl;
+&nbsp;
+&nbsp;import co.biolearn.dto.ActualizarEstadoUsuarioRequest;
+&nbsp;import co.biolearn.dto.ActualizarUsuarioRequest;
+&nbsp;import co.biolearn.dto.CrearUsuarioRequest;
+&nbsp;import co.biolearn.dto.MensajeResponse;
+&nbsp;import co.biolearn.dto.UsuarioAdminResponse;
+&nbsp;import co.biolearn.enums.EstadoPerfilAmplio;
+&nbsp;import co.biolearn.enums.EstadoUsuario;
+&nbsp;import co.biolearn.enums.RolContador;
+&nbsp;import co.biolearn.enums.RolUsuario;
+&nbsp;import co.biolearn.exception.RecursoNoEncontradoException;
+&nbsp;import co.biolearn.exception.SolicitudInvalidaException;
+&nbsp;import co.biolearn.model.Institucion;
+&nbsp;import co.biolearn.model.PerfilContador;
+&nbsp;import co.biolearn.model.PerfilDocente;
+&nbsp;import co.biolearn.model.SupervisorInstitucion;
+&nbsp;import co.biolearn.model.Usuario;
+&nbsp;import co.biolearn.repository.InstitucionRepository;
+&nbsp;import co.biolearn.repository.PerfilContadorRepository;
+&nbsp;import co.biolearn.repository.PerfilDocenteRepository;
+&nbsp;import co.biolearn.repository.PerfilEstudianteRepository;
+&nbsp;import co.biolearn.repository.SupervisorInstitucionRepository;
+&nbsp;import co.biolearn.repository.UsuarioRepository;
+&nbsp;import co.biolearn.service.TokenVerificacionService;
+&nbsp;import co.biolearn.service.UsuarioService;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import lombok.extern.slf4j.Slf4j;
+&nbsp;import org.springframework.security.crypto.password.PasswordEncoder;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;import org.springframework.transaction.annotation.Transactional;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;import java.util.UUID;
+&nbsp;
+<b class="fc">&nbsp;@Slf4j</b>
+&nbsp;@Service
+&nbsp;@RequiredArgsConstructor
+&nbsp;public class UsuarioServiceImpl implements UsuarioService {
+&nbsp;
+&nbsp;    private final UsuarioRepository usuarioRepository;
+&nbsp;    private final PerfilDocenteRepository perfilDocenteRepository;
+&nbsp;    private final PerfilContadorRepository perfilContadorRepository;
+&nbsp;    private final PerfilEstudianteRepository perfilEstudianteRepository;
+&nbsp;    private final SupervisorInstitucionRepository supervisorRepository;
+&nbsp;    private final InstitucionRepository institucionRepository;
+&nbsp;    private final TokenVerificacionService tokenService;
+&nbsp;    private final PasswordEncoder passwordEncoder;
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public UsuarioAdminResponse crearUsuario(CrearUsuarioRequest request) {
+<b class="fc">&nbsp;        RolUsuario rol = parsearRolPermitido(request.getRol());</b>
+&nbsp;
+<b class="fc">&nbsp;        if (usuarioRepository.existsByCorreo(request.getCorreo().trim().toLowerCase())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Ya existe una cuenta registrada con ese correo&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (usuarioRepository.existsByNombreUsuario(request.getNombreUsuario())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Ese nombre de usuario ya está en uso, elige otro&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        Institucion institucion = null;</b>
+<b class="fc">&nbsp;        if (rol == RolUsuario.supervisor) {</b>
+<b class="fc">&nbsp;            if (request.getIdInstitucion() == null) {</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(&quot;Debes indicar la institución que representará el supervisor&quot;);</b>
+&nbsp;            }
+<b class="fc">&nbsp;            institucion = institucionRepository.findById(request.getIdInstitucion())</b>
+<b class="fc">&nbsp;                    .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La institución indicada no existe&quot;));</b>
+<b class="fc">&nbsp;            if (!&quot;activa&quot;.equalsIgnoreCase(institucion.getEstado())) {</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(&quot;No se puede asignar un representante a una institución que no está activa&quot;);</b>
+&nbsp;            }
+&nbsp;            // Regla: máximo UN representante activo por institución. Si el anterior fue desactivado,
+&nbsp;            // su registro queda en estado inactivo y el cupo de representante se libera.
+<b class="fc">&nbsp;            if (supervisorRepository.existsByInstitucion_IdAndEstado(institucion.getId(), EstadoPerfilAmplio.activo)) {</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(&quot;Esta institución ya tiene un representante activo asignado&quot;);</b>
+&nbsp;            }
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        String contrasenaProvisional = passwordEncoder.encode(UUID.randomUUID().toString());</b>
+&nbsp;
+<b class="fc">&nbsp;        Usuario usuario = Usuario.builder()</b>
+<b class="fc">&nbsp;                .nombre(request.getNombre().trim())</b>
+<b class="fc">&nbsp;                .apellido(request.getApellido().trim())</b>
+<b class="fc">&nbsp;                .nombreUsuario(request.getNombreUsuario().trim())</b>
+<b class="fc">&nbsp;                .correo(request.getCorreo().trim().toLowerCase())</b>
+<b class="fc">&nbsp;                .contrasena(contrasenaProvisional)</b>
+<b class="fc">&nbsp;                .tipoUsuario(rol)</b>
+<b class="fc">&nbsp;                .estado(EstadoUsuario.pendiente)</b>
+<b class="fc">&nbsp;                .telefono(request.getTelefono())</b>
+<b class="fc">&nbsp;                .direccion(request.getDireccion())</b>
+<b class="fc">&nbsp;                .ciudad(request.getCiudad())</b>
+<b class="fc">&nbsp;                .docIdentidad(request.getDocIdentidad())</b>
+<b class="fc">&nbsp;                .build();</b>
+<b class="fc">&nbsp;        usuario = usuarioRepository.save(usuario);</b>
+&nbsp;
+<b class="pc">&nbsp;        switch (rol) {</b>
+<b class="fc">&nbsp;            case docente -&gt; perfilDocenteRepository.save(PerfilDocente.builder()</b>
+<b class="fc">&nbsp;                    .usuario(usuario).especialidad(request.getEspecialidad()).build());</b>
+&nbsp;            case contador -&gt; {
+<b class="fc">&nbsp;                RolContador rolContador = request.getRolContador() != null</b>
+<b class="fc">&nbsp;                        ? parsearRolContador(request.getRolContador())</b>
+<b class="fc">&nbsp;                        : RolContador.auxiliar;</b>
+<b class="fc">&nbsp;                perfilContadorRepository.save(PerfilContador.builder()</b>
+<b class="fc">&nbsp;                        .usuario(usuario).rolContador(rolContador).build());</b>
+&nbsp;            }
+<b class="fc">&nbsp;            case supervisor -&gt; supervisorRepository.save(SupervisorInstitucion.builder()</b>
+<b class="fc">&nbsp;                    .usuario(usuario).institucion(institucion).cargo(request.getCargo()).build());</b>
+<b class="nc">&nbsp;            default -&gt; throw new SolicitudInvalidaException(&quot;Rol no soportado para creación administrativa&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        tokenService.crearTokenActivacion(usuario, TokenVerificacionService.HORAS_INVITACION_PERSONAL,</b>
+<b class="fc">&nbsp;                &quot;invitación (&quot; + usuario.getTipoUsuario() + &quot;)&quot;);</b>
+<b class="fc">&nbsp;        return aUsuarioAdminResponse(usuario);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true) // lee relaciones LAZY (institución del perfil) al armar la respuesta
+&nbsp;    public List&lt;UsuarioAdminResponse&gt; listarUsuarios(String rol, String estado, Integer idInstitucion) {
+&nbsp;        List&lt;Usuario&gt; usuarios;
+<b class="pc">&nbsp;        RolUsuario rolFiltro = rol != null &amp;&amp; !rol.isBlank() ? RolUsuario.valueOf(rol.trim().toLowerCase()) : null;</b>
+<b class="pc">&nbsp;        EstadoUsuario estadoFiltro = estado != null &amp;&amp; !estado.isBlank() ? EstadoUsuario.valueOf(estado.trim().toLowerCase()) : null;</b>
+&nbsp;
+<b class="fc">&nbsp;        if (rolFiltro != null &amp;&amp; estadoFiltro != null) {</b>
+<b class="fc">&nbsp;            usuarios = usuarioRepository.findByTipoUsuarioAndEstado(rolFiltro, estadoFiltro);</b>
+<b class="fc">&nbsp;        } else if (rolFiltro != null) {</b>
+<b class="fc">&nbsp;            usuarios = usuarioRepository.findByTipoUsuario(rolFiltro);</b>
+<b class="fc">&nbsp;        } else if (estadoFiltro != null) {</b>
+<b class="fc">&nbsp;            usuarios = usuarioRepository.findByEstado(estadoFiltro);</b>
+&nbsp;        } else {
+<b class="fc">&nbsp;            usuarios = usuarioRepository.findAll();</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (idInstitucion != null &amp;&amp; !institucionRepository.existsById(idInstitucion)) {</b>
+<b class="fc">&nbsp;            throw new RecursoNoEncontradoException(&quot;La institución indicada no existe&quot;);</b>
+&nbsp;        }
+&nbsp;        // La institución vive en el perfil (supervisor_institucion / perfil_estudiante), por eso se filtra
+&nbsp;        // sobre la respuesta ya armada. Docentes y contadores no tienen institución y quedan fuera del filtro.
+<b class="fc">&nbsp;        return usuarios.stream()</b>
+<b class="fc">&nbsp;                .map(this::aUsuarioAdminResponse)</b>
+<b class="fc">&nbsp;                .filter(u -&gt; idInstitucion == null || idInstitucion.equals(u.getIdInstitucion()))</b>
+<b class="fc">&nbsp;                .toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public UsuarioAdminResponse obtenerUsuario(Integer id) {
+<b class="fc">&nbsp;        Usuario usuario = usuarioRepository.findById(id)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El usuario indicado no existe&quot;));</b>
+<b class="fc">&nbsp;        return aUsuarioAdminResponse(usuario);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public UsuarioAdminResponse actualizarEstado(Integer id, ActualizarEstadoUsuarioRequest request, Integer idAdminActual) {
+<b class="fc">&nbsp;        Usuario usuario = usuarioRepository.findById(id)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El usuario indicado no existe&quot;));</b>
+&nbsp;
+&nbsp;        // Evita que el administrador se bloquee a sí mismo y deje el sistema sin nadie que pueda reactivarlo.
+<b class="fc">&nbsp;        if (usuario.getId().equals(idAdminActual)) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;No puedes cambiar el estado de tu propia cuenta&quot;);</b>
+&nbsp;        }
+&nbsp;
+&nbsp;        EstadoUsuario nuevoEstado;
+&nbsp;        try {
+<b class="fc">&nbsp;            nuevoEstado = EstadoUsuario.valueOf(request.getEstado().trim().toLowerCase());</b>
+&nbsp;        } catch (IllegalArgumentException ex) {
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Estado no válido. Usa: activo, inactivo o suspendido&quot;);</b>
+&nbsp;        }
+&nbsp;        // &#39;pendiente&#39; lo asigna solo el sistema (cuenta creada sin activar); no es un estado que el admin pueda elegir.
+<b class="fc">&nbsp;        if (nuevoEstado == EstadoUsuario.pendiente) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Estado no válido. Usa: activo, inactivo o suspendido&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="pc">&nbsp;        if (usuario.getTipoUsuario() == RolUsuario.supervisor) {</b>
+<b class="fc">&nbsp;            sincronizarEstadoSupervisor(usuario, nuevoEstado);</b>
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        usuario.setEstado(nuevoEstado);</b>
+<b class="fc">&nbsp;        usuarioRepository.save(usuario);</b>
+<b class="fc">&nbsp;        return aUsuarioAdminResponse(usuario);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /**
+&nbsp;     * Asigna o cambia la institución de un representante (supervisor) existente. Cubre los casos reales en que un
+&nbsp;     * representante cambia de institución, su institución se da de baja o se asignó por error.
+&nbsp;     * La base admite UN solo registro de supervisor_institucion por usuario (uq_supervisor_usuario), por eso
+&nbsp;     * se actualiza el registro existente en lugar de crear otro.
+&nbsp;     */
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public UsuarioAdminResponse asignarInstitucion(Integer id, co.biolearn.dto.AsignarInstitucionRequest request) {
+<b class="fc">&nbsp;        Usuario usuario = usuarioRepository.findById(id)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;Usuario no encontrado&quot;));</b>
+<b class="fc">&nbsp;        if (usuario.getTipoUsuario() != RolUsuario.supervisor) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Solo se puede asignar una institución a un representante institucional&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        Institucion institucion = institucionRepository.findById(request.getIdInstitucion())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La institución indicada no existe&quot;));</b>
+<b class="fc">&nbsp;        if (!&quot;activa&quot;.equalsIgnoreCase(institucion.getEstado())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;No se puede asignar un representante a una institución que no está activa&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        SupervisorInstitucion perfil = supervisorRepository.findByUsuario_Id(id).orElse(null);</b>
+<b class="fc">&nbsp;        if (perfil != null &amp;&amp; perfil.getInstitucion().getId().equals(institucion.getId())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;El representante ya está asignado a esa institución&quot;);</b>
+&nbsp;        }
+&nbsp;        // Regla RF-004: máximo UN representante activo por institución (sin contar a este mismo usuario)
+<b class="fc">&nbsp;        if (supervisorRepository.existsByInstitucion_IdAndEstadoAndUsuario_IdNot(institucion.getId(), EstadoPerfilAmplio.activo, id)) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Esta institución ya tiene un representante activo asignado&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (perfil == null) {</b>
+<b class="fc">&nbsp;            perfil = SupervisorInstitucion.builder().usuario(usuario).build();</b>
+&nbsp;        }
+<b class="fc">&nbsp;        perfil.setInstitucion(institucion);</b>
+<b class="pc">&nbsp;        if (request.getCargo() != null &amp;&amp; !request.getCargo().isBlank()) perfil.setCargo(request.getCargo().trim());</b>
+&nbsp;        // La representación sigue el estado de la cuenta: una cuenta inactiva o suspendida no ocupa el cupo de representante
+<b class="pc">&nbsp;        perfil.setEstado(switch (usuario.getEstado()) {</b>
+<b class="fc">&nbsp;            case inactivo -&gt; EstadoPerfilAmplio.inactivo;</b>
+<b class="nc">&nbsp;            case suspendido -&gt; EstadoPerfilAmplio.suspendido;</b>
+<b class="fc">&nbsp;            default -&gt; EstadoPerfilAmplio.activo;</b>
+&nbsp;        });
+<b class="fc">&nbsp;        supervisorRepository.save(perfil);</b>
+<b class="fc">&nbsp;        return aUsuarioAdminResponse(usuario);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Mantiene supervisor_institucion.estado alineado con usuario.estado. Desactivar a un representante
+&nbsp;     *  libera la institución; reactivarlo solo es posible si nadie más la representa ya. */
+&nbsp;    private void sincronizarEstadoSupervisor(Usuario usuario, EstadoUsuario nuevoEstado) {
+<b class="fc">&nbsp;        supervisorRepository.findByUsuario_Id(usuario.getId()).ifPresent(perfil -&gt; {</b>
+<b class="fc">&nbsp;            EstadoPerfilAmplio estadoPerfil = switch (nuevoEstado) {</b>
+<b class="fc">&nbsp;                case activo -&gt; EstadoPerfilAmplio.activo;</b>
+<b class="fc">&nbsp;                case suspendido -&gt; EstadoPerfilAmplio.suspendido;</b>
+<b class="fc">&nbsp;                default -&gt; EstadoPerfilAmplio.inactivo;</b>
+&nbsp;            };
+<b class="pc">&nbsp;            if (estadoPerfil == EstadoPerfilAmplio.activo &amp;&amp; perfil.getEstado() != EstadoPerfilAmplio.activo</b>
+<b class="fc">&nbsp;                    &amp;&amp; supervisorRepository.existsByInstitucion_IdAndEstadoAndUsuario_IdNot(</b>
+<b class="fc">&nbsp;                            perfil.getInstitucion().getId(), EstadoPerfilAmplio.activo, usuario.getId())) {</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(</b>
+&nbsp;                        &quot;No se puede reactivar: la institución ya tiene otro representante activo&quot;);
+&nbsp;            }
+<b class="fc">&nbsp;            perfil.setEstado(estadoPerfil);</b>
+<b class="fc">&nbsp;            supervisorRepository.save(perfil);</b>
+&nbsp;        });
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public MensajeResponse reenviarInvitacion(Integer id) {
+<b class="fc">&nbsp;        Usuario usuario = usuarioRepository.findById(id)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El usuario indicado no existe&quot;));</b>
+<b class="pc">&nbsp;        if (usuario.getTipoUsuario() == RolUsuario.estudiante || usuario.getTipoUsuario() == RolUsuario.admin) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Solo se reenvían invitaciones a cuentas de Docente, Contador o Supervisor&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (usuario.getEstado() != EstadoUsuario.pendiente) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Esta cuenta ya fue activada; no necesita una nueva invitación&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        tokenService.crearTokenActivacion(usuario, TokenVerificacionService.HORAS_INVITACION_PERSONAL,</b>
+<b class="fc">&nbsp;                &quot;invitación (&quot; + usuario.getTipoUsuario() + &quot;, reenvío)&quot;);</b>
+<b class="fc">&nbsp;        return MensajeResponse.builder()</b>
+<b class="fc">&nbsp;                .mensaje(&quot;Se generó una nueva invitación para &quot; + usuario.getCorreo() + &quot;. La anterior dejó de ser válida.&quot;)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public UsuarioAdminResponse actualizarUsuario(Integer id, ActualizarUsuarioRequest request) {
+<b class="fc">&nbsp;        Usuario usuario = usuarioRepository.findById(id)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El usuario indicado no existe&quot;));</b>
+&nbsp;
+<b class="fc">&nbsp;        if (request.getNombre() != null &amp;&amp; !request.getNombre().isBlank()) usuario.setNombre(request.getNombre().trim());</b>
+<b class="pc">&nbsp;        if (request.getApellido() != null &amp;&amp; !request.getApellido().isBlank()) usuario.setApellido(request.getApellido().trim());</b>
+<b class="fc">&nbsp;        if (request.getTelefono() != null) usuario.setTelefono(request.getTelefono().trim());</b>
+<b class="pc">&nbsp;        if (request.getDireccion() != null) usuario.setDireccion(request.getDireccion().trim());</b>
+<b class="fc">&nbsp;        if (request.getCiudad() != null) usuario.setCiudad(request.getCiudad().trim());</b>
+<b class="pc">&nbsp;        if (request.getDocIdentidad() != null) usuario.setDocIdentidad(request.getDocIdentidad().trim());</b>
+<b class="fc">&nbsp;        usuarioRepository.save(usuario);</b>
+&nbsp;
+&nbsp;        // Campos específicos según el rol real del usuario — se ignoran silenciosamente
+&nbsp;        // si no aplican (ej. mandar &quot;especialidad&quot; para un Contador no hace nada).
+<b class="pc">&nbsp;        switch (usuario.getTipoUsuario()) {</b>
+&nbsp;            case docente -&gt; {
+<b class="fc">&nbsp;                if (request.getEspecialidad() != null) {</b>
+<b class="fc">&nbsp;                    PerfilDocente perfil = perfilDocenteRepository.findByUsuario_Id(id)</b>
+<b class="fc">&nbsp;                            .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;Perfil de docente no encontrado&quot;));</b>
+<b class="fc">&nbsp;                    perfil.setEspecialidad(request.getEspecialidad().trim());</b>
+<b class="fc">&nbsp;                    perfilDocenteRepository.save(perfil);</b>
+&nbsp;                }
+&nbsp;            }
+&nbsp;            case contador -&gt; {
+<b class="pc">&nbsp;                if (request.getRolContador() != null) {</b>
+<b class="fc">&nbsp;                    PerfilContador perfil = perfilContadorRepository.findByUsuario_Id(id)</b>
+<b class="fc">&nbsp;                            .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;Perfil de contador no encontrado&quot;));</b>
+<b class="fc">&nbsp;                    perfil.setRolContador(parsearRolContador(request.getRolContador()));</b>
+<b class="fc">&nbsp;                    perfilContadorRepository.save(perfil);</b>
+&nbsp;                }
+&nbsp;            }
+&nbsp;            case supervisor -&gt; {
+<b class="pc">&nbsp;                if (request.getCargo() != null) {</b>
+<b class="fc">&nbsp;                    SupervisorInstitucion perfil = supervisorRepository.findByUsuario_Id(id)</b>
+<b class="fc">&nbsp;                            .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;Perfil de supervisor no encontrado&quot;));</b>
+<b class="fc">&nbsp;                    perfil.setCargo(request.getCargo().trim());</b>
+<b class="fc">&nbsp;                    supervisorRepository.save(perfil);</b>
+&nbsp;                }
+&nbsp;            }
+&nbsp;            default -&gt; { /* admin/estudiante: sin campos de perfil editables aquí */ }
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        return aUsuarioAdminResponse(usuario);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private RolUsuario parsearRolPermitido(String rolTexto) {
+&nbsp;        RolUsuario rol;
+&nbsp;        try {
+<b class="fc">&nbsp;            rol = RolUsuario.valueOf(rolTexto.trim().toLowerCase());</b>
+&nbsp;        } catch (IllegalArgumentException ex) {
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Rol no reconocido&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (rol != RolUsuario.docente &amp;&amp; rol != RolUsuario.contador &amp;&amp; rol != RolUsuario.supervisor) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(</b>
+&nbsp;                    &quot;Solo se pueden crear cuentas de Docente, Contador o Supervisor desde este endpoint. &quot;
+&nbsp;                    + &quot;Los estudiantes se registran por su cuenta.&quot;);
+&nbsp;        }
+<b class="fc">&nbsp;        return rol;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Misma validación y mismo error (400) al crear y al editar un contador. */
+&nbsp;    private RolContador parsearRolContador(String valor) {
+&nbsp;        try {
+<b class="fc">&nbsp;            return RolContador.valueOf(valor.trim().toLowerCase());</b>
+&nbsp;        } catch (IllegalArgumentException ex) {
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;rolContador no válido. Usa: administrador_financiero, auxiliar o auditor&quot;);</b>
+&nbsp;        }
+&nbsp;    }
+&nbsp;
+&nbsp;    private UsuarioAdminResponse aUsuarioAdminResponse(Usuario usuario) {
+<b class="fc">&nbsp;        UsuarioAdminResponse.UsuarioAdminResponseBuilder builder = UsuarioAdminResponse.builder()</b>
+<b class="fc">&nbsp;                .id(usuario.getId())</b>
+<b class="fc">&nbsp;                .nombre(usuario.getNombre())</b>
+<b class="fc">&nbsp;                .apellido(usuario.getApellido())</b>
+<b class="fc">&nbsp;                .nombreUsuario(usuario.getNombreUsuario())</b>
+<b class="fc">&nbsp;                .correo(usuario.getCorreo())</b>
+<b class="fc">&nbsp;                .rol(usuario.getTipoUsuario())</b>
+<b class="fc">&nbsp;                .estado(usuario.getEstado())</b>
+<b class="fc">&nbsp;                .telefono(usuario.getTelefono())</b>
+<b class="fc">&nbsp;                .direccion(usuario.getDireccion())</b>
+<b class="fc">&nbsp;                .ciudad(usuario.getCiudad())</b>
+<b class="fc">&nbsp;                .docIdentidad(usuario.getDocIdentidad())</b>
+<b class="pc">&nbsp;                .fechaRegistro(usuario.getFechaRegistro() != null ? usuario.getFechaRegistro().toLocalDate() : null);</b>
+&nbsp;
+&nbsp;        // El dato específico del rol vive en su propia tabla de perfil, no en `usuario`.
+<b class="pc">&nbsp;        switch (usuario.getTipoUsuario()) {</b>
+<b class="fc">&nbsp;            case docente -&gt; perfilDocenteRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="fc">&nbsp;                    .ifPresent(p -&gt; builder.especialidad(p.getEspecialidad()));</b>
+<b class="fc">&nbsp;            case contador -&gt; perfilContadorRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="pc">&nbsp;                    .ifPresent(p -&gt; builder.rolContador(p.getRolContador() != null ? p.getRolContador().name() : null));</b>
+<b class="fc">&nbsp;            case supervisor -&gt; supervisorRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="fc">&nbsp;                    .ifPresent(p -&gt; builder.cargo(p.getCargo())</b>
+<b class="fc">&nbsp;                            .idInstitucion(p.getInstitucion().getId())</b>
+<b class="fc">&nbsp;                            .institucion(p.getInstitucion().getNombre())</b>
+<b class="fc">&nbsp;                            .estadoRepresentacion(p.getEstado().name()));</b>
+<b class="nc">&nbsp;            case estudiante -&gt; perfilEstudianteRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="nc">&nbsp;                    .filter(p -&gt; p.getInstitucion() != null)</b>
+<b class="nc">&nbsp;                    .ifPresent(p -&gt; builder.idInstitucion(p.getInstitucion().getId())</b>
+<b class="nc">&nbsp;                            .institucion(p.getInstitucion().getNombre()));</b>
+&nbsp;            default -&gt; { /* admin: sin campo de perfil adicional que mostrar aquí */ }
+&nbsp;        }
+<b class="fc">&nbsp;        return builder.build();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

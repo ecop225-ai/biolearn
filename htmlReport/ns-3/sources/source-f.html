@@ -1,0 +1,177 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > InstitucionController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: InstitucionController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">InstitucionController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/6)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.ActualizarInstitucionRequest;
+&nbsp;import co.biolearn.dto.CambiarEstadoRequest;
+&nbsp;import co.biolearn.dto.CrearInstitucionRequest;
+&nbsp;import co.biolearn.dto.InstitucionResponse;
+&nbsp;import co.biolearn.service.InstitucionService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Gestión de instituciones educativas (exclusivo del Administrador).
+&nbsp; * No existe DELETE: una institución se inactiva o suspende, porque tiene estudiantes,
+&nbsp; * representantes y contratos asociados que deben conservarse.
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api/instituciones&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;@PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;@Tag(name = &quot;Instituciones&quot;, description = &quot;Registro y administración de instituciones educativas, cupos y códigos de afiliación (exclusivo del Administrador)&quot;)
+&nbsp;public class InstitucionController {
+&nbsp;
+&nbsp;    private final InstitucionService institucionService;
+&nbsp;
+&nbsp;    @PostMapping
+&nbsp;    @Operation(summary = &quot;Registra una institución; el código de afiliación de 8 caracteres lo genera el sistema&quot;)
+&nbsp;    public ResponseEntity&lt;InstitucionResponse&gt; crear(@Valid @RequestBody CrearInstitucionRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED).body(institucionService.crear(request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping
+&nbsp;    @Operation(summary = &quot;Lista las instituciones con cupos usados y representante activo; filtros opcionales por estado y búsqueda (nombre, NIT o código)&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;InstitucionResponse&gt;&gt; listar(@RequestParam(required = false) String estado,
+&nbsp;                                                            @RequestParam(required = false) String busqueda) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(institucionService.listar(estado, busqueda));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/{id}&quot;)
+&nbsp;    @Operation(summary = &quot;Consulta el detalle de una institución&quot;)
+&nbsp;    public ResponseEntity&lt;InstitucionResponse&gt; obtener(@PathVariable Integer id) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(institucionService.obtener(id));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/{id}&quot;)
+&nbsp;    @Operation(summary = &quot;Edita los datos de una institución (los cupos no pueden quedar por debajo de los estudiantes afiliados)&quot;)
+&nbsp;    public ResponseEntity&lt;InstitucionResponse&gt; actualizar(@PathVariable Integer id,
+&nbsp;                                                          @Valid @RequestBody ActualizarInstitucionRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(institucionService.actualizar(id, request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/{id}/estado&quot;)
+&nbsp;    @Operation(summary = &quot;Cambia el estado de la institución: activa, inactiva o suspendida&quot;)
+&nbsp;    public ResponseEntity&lt;InstitucionResponse&gt; cambiarEstado(@PathVariable Integer id,
+&nbsp;                                                             @Valid @RequestBody CambiarEstadoRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(institucionService.cambiarEstado(id, request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/{id}/regenerar-codigo&quot;)
+&nbsp;    @Operation(summary = &quot;Genera un nuevo código de afiliación; el anterior deja de funcionar de inmediato&quot;)
+&nbsp;    public ResponseEntity&lt;InstitucionResponse&gt; regenerarCodigo(@PathVariable Integer id) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(institucionService.regenerarCodigo(id));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

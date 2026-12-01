@@ -1,0 +1,198 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ActividadController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: ActividadController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ActividadController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/9)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/9)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.security.CustomUserDetails;
+&nbsp;import co.biolearn.service.ActividadService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.security.core.annotation.AuthenticationPrincipal;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Actividades de las lecciones (migración 012), lado del docente. Consultan los docentes del curso y el
+&nbsp; * Administrador; gestionan y califican el titular y los colaboradores. Nada se borra: se inactiva o se cierra.
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;@Tag(name = &quot;Actividades (docente)&quot;, description = &quot;Tareas de cada lección, plazos, prórrogas y calificación de entregas&quot;)
+&nbsp;public class ActividadController {
+&nbsp;
+&nbsp;    private final ActividadService servicio;
+&nbsp;
+&nbsp;    @GetMapping(&quot;/lecciones/{id}/actividades&quot;)
+&nbsp;    @PreAuthorize(&quot;hasAnyRole(&#39;DOCENTE&#39;,&#39;ADMIN&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Actividades de la lección con el número de entregas y las que faltan por calificar&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;ActividadResponse&gt;&gt; listar(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.listarPorLeccion(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/lecciones/{id}/actividades&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Crea una actividad activa (nombre y fecha límite obligatorios; puntaje de 1 a 100, 10 por defecto)&quot;)
+&nbsp;    public ResponseEntity&lt;ActividadResponse&gt; crear(@PathVariable Integer id, @Valid @RequestBody ActividadRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED).body(servicio.crear(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/actividades/{id}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasAnyRole(&#39;DOCENTE&#39;,&#39;ADMIN&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Detalle: entregas, prórrogas, historial de plazos y seguimiento de cada estudiante del curso&quot;)
+&nbsp;    public ResponseEntity&lt;ActividadResponse&gt; detalle(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.detalle(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/actividades/{id}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Edita la actividad (la fecha límite solo se cambia aquí mientras los estudiantes aún no la ven)&quot;)
+&nbsp;    public ResponseEntity&lt;ActividadResponse&gt; actualizar(@PathVariable Integer id, @Valid @RequestBody ActividadRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.actualizar(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/actividades/{id}/estado&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Cambia el estado: activa (recibe entregas), cerrada (ya no recibe) o inactiva (oculta a los estudiantes)&quot;)
+&nbsp;    public ResponseEntity&lt;ActividadResponse&gt; estado(@PathVariable Integer id, @Valid @RequestBody CambiarEstadoRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.cambiarEstado(id, request.getEstado(), u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/actividades/{id}/plazo&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Amplía la fecha límite para todo el curso con un motivo; queda en el historial y se avisa a los estudiantes&quot;)
+&nbsp;    public ResponseEntity&lt;ActividadResponse&gt; plazo(@PathVariable Integer id, @Valid @RequestBody PlazoActividadRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.ampliarPlazo(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PutMapping(&quot;/actividades/{id}/prorrogas&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Da (o cambia) la prórroga de un estudiante: una fecha límite propia, posterior a la general, con su motivo&quot;)
+&nbsp;    public ResponseEntity&lt;ActividadResponse&gt; prorroga(@PathVariable Integer id, @Valid @RequestBody ProrrogaActividadRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.otorgarProrroga(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @DeleteMapping(&quot;/actividades/{id}/prorrogas/{idEstudiante}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Quita la prórroga de un estudiante: vuelve a regir la fecha límite general&quot;)
+&nbsp;    public ResponseEntity&lt;ActividadResponse&gt; quitarProrroga(@PathVariable Integer id, @PathVariable Integer idEstudiante, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.quitarProrroga(id, idEstudiante, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/entregas/{id}/calificacion&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Califica una entrega: aprobada, devuelta (el estudiante corrige y vuelve a entregar) o rechazada, con retroalimentación&quot;)
+&nbsp;    public ResponseEntity&lt;ActividadResponse&gt; calificar(@PathVariable Integer id, @Valid @RequestBody CalificarEntregaRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.calificar(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

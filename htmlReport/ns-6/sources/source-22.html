@@ -1,0 +1,135 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > Grado</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.model</a>
+</div>
+
+<h1>Coverage Summary for Class: Grado (co.biolearn.model)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">Grado$HibernateInstantiator$jgp8OT2B</td>
+  </tr>
+  <tr>
+    <td class="name">Grado$HibernateInstantiator$pIHfUHnR</td>
+  </tr>
+  <tr>
+    <td class="name">Grado$HibernateInstantiator$VFh5ew6S</td>
+  </tr>
+  <tr>
+    <td class="name">Grado$HibernateInstantiator$xfTFwjWC</td>
+  </tr>
+  <tr>
+    <td class="name">Grado$HibernateInstantiator$y2kPXyjv</td>
+  </tr>
+  <tr>
+    <td class="name">Grado$HibernateProxy$4sXHFUr1</td>
+  </tr>
+  <tr>
+    <td class="name">Grado$HibernateProxy$9fTFC7Q9</td>
+  </tr>
+  <tr>
+    <td class="name">Grado$HibernateProxy$BegassyG</td>
+  </tr>
+  <tr>
+    <td class="name">Grado$HibernateProxy$k2yjz7p5</td>
+  </tr>
+  <tr>
+    <td class="name">Grado$HibernateProxy$YVs9Dh0d</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.model;
+&nbsp;
+&nbsp;import jakarta.persistence.*;
+&nbsp;import lombok.AllArgsConstructor;
+&nbsp;import lombok.Builder;
+&nbsp;import lombok.Data;
+&nbsp;import lombok.NoArgsConstructor;
+&nbsp;
+&nbsp;@Entity
+&nbsp;@Table(name = &quot;grado&quot;)
+&nbsp;@Data
+&nbsp;@NoArgsConstructor
+&nbsp;@AllArgsConstructor
+&nbsp;@Builder
+&nbsp;public class Grado {
+&nbsp;
+&nbsp;    @Id
+&nbsp;    @GeneratedValue(strategy = GenerationType.IDENTITY)
+&nbsp;    @Column(name = &quot;id_grado&quot;)
+&nbsp;    private Integer id;
+&nbsp;
+&nbsp;    @Column(name = &quot;nombre&quot;, nullable = false, length = 60)
+&nbsp;    private String nombre;
+&nbsp;
+&nbsp;    @Column(name = &quot;nivel&quot;, nullable = false, length = 20)
+&nbsp;    private String nivel;
+&nbsp;
+&nbsp;    @Column(name = &quot;orden&quot;, nullable = false)
+&nbsp;    private Integer orden;
+&nbsp;
+&nbsp;    @Column(name = &quot;descripcion&quot;)
+&nbsp;    private String descripcion;
+&nbsp;
+&nbsp;    @Column(name = &quot;estado&quot;, nullable = false, length = 20)
+&nbsp;    @Builder.Default
+&nbsp;    private String estado = &quot;activo&quot;;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

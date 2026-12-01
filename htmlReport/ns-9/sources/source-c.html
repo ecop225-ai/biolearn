@@ -1,0 +1,532 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > PagoServiceImpl</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service.impl</a>
+</div>
+
+<h1>Coverage Summary for Class: PagoServiceImpl (co.biolearn.service.impl)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">PagoServiceImpl</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    87,8%
+  </span>
+  <span class="absValue">
+    (36/41)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    76,7%
+  </span>
+  <span class="absValue">
+    (92/120)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    94,6%
+  </span>
+  <span class="absValue">
+    (194/205)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service.impl;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.enums.EstadoPerfil;
+&nbsp;import co.biolearn.enums.RolContador;
+&nbsp;import co.biolearn.exception.RecursoNoEncontradoException;
+&nbsp;import co.biolearn.exception.SinPermisoException;
+&nbsp;import co.biolearn.exception.SolicitudInvalidaException;
+&nbsp;import co.biolearn.model.*;
+&nbsp;import co.biolearn.repository.*;
+&nbsp;import co.biolearn.service.ArchivoFirma;
+&nbsp;import co.biolearn.service.CorreoService;
+&nbsp;import co.biolearn.service.PagoService;
+&nbsp;import co.biolearn.service.PasarelaPago;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import lombok.extern.slf4j.Slf4j;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;import org.springframework.transaction.annotation.Transactional;
+&nbsp;
+&nbsp;import java.math.BigDecimal;
+&nbsp;import java.text.Normalizer;
+&nbsp;import java.time.LocalDate;
+&nbsp;import java.time.LocalDateTime;
+&nbsp;import java.util.*;
+&nbsp;import java.util.regex.Matcher;
+&nbsp;import java.util.regex.Pattern;
+&nbsp;
+&nbsp;/**
+&nbsp; * Módulo de Pagos, Fase 1: carrito, pago y factura.
+&nbsp; * - El carrito son las inscripciones del estudiante en pendiente_pago que no están en un pago pendiente.
+&nbsp; * - Un pago cubre una o varias inscripciones; cada línea guarda el precio del curso al pagar.
+&nbsp; * - En línea (tarjeta, PSE, Nequi): lo resuelve la pasarela. Transferencia: el estudiante adjunta el comprobante
+&nbsp; *   y un contador (administrador financiero o auxiliar; el auditor solo consulta) lo confirma o lo rechaza.
+&nbsp; * - Aprobado: inscripciones activas, factura con número consecutivo y los datos de facturación vigentes (RNF-021),
+&nbsp; *   envío por correo y notificación al estudiante. Rechazado o cancelado: las inscripciones siguen pendientes.
+&nbsp; */
+<b class="fc">&nbsp;@Slf4j</b>
+&nbsp;@Service
+&nbsp;@RequiredArgsConstructor
+&nbsp;public class PagoServiceImpl implements PagoService {
+&nbsp;
+&nbsp;    /** Medio recibido en la API → valor de la columna medio_pago. */
+<b class="fc">&nbsp;    static final Map&lt;String, String&gt; MEDIOS = Map.of(</b>
+&nbsp;            &quot;tarjeta&quot;, &quot;wompi_tarjeta&quot;, &quot;pse&quot;, &quot;pse&quot;, &quot;nequi&quot;, &quot;wompi_nequi&quot;, &quot;transferencia&quot;, &quot;transferencia&quot;);
+<b class="fc">&nbsp;    static final Map&lt;String, String&gt; NOMBRES_MEDIO = Map.of(</b>
+&nbsp;            &quot;wompi_tarjeta&quot;, &quot;Tarjeta&quot;, &quot;pse&quot;, &quot;PSE&quot;, &quot;wompi_nequi&quot;, &quot;Nequi&quot;, &quot;transferencia&quot;, &quot;Transferencia&quot;, &quot;otro&quot;, &quot;Otro&quot;);
+<b class="fc">&nbsp;    static final Set&lt;String&gt; EN_LINEA = Set.of(&quot;wompi_tarjeta&quot;, &quot;pse&quot;, &quot;wompi_nequi&quot;);</b>
+<b class="fc">&nbsp;    static final Set&lt;String&gt; ESTADOS = Set.of(&quot;pendiente&quot;, &quot;aprobado&quot;, &quot;rechazado&quot;, &quot;cancelado&quot;, &quot;reembolsado&quot;);</b>
+<b class="fc">&nbsp;    private static final Pattern ARCHIVO = Pattern.compile(&quot;^/api/archivos/([0-9a-f-]{36}\\.(pdf|png|jpg))(\\?.*)?$&quot;);</b>
+&nbsp;
+&nbsp;    private final PagoRepository pagoRepository;
+&nbsp;    private final PagoInscripcionRepository pagoInscripcionRepository;
+&nbsp;    private final FacturaRepository facturaRepository;
+&nbsp;    private final DatosFacturacionRepository datosFacturacionRepository;
+&nbsp;    private final ConsecutivoFacturaRepository consecutivoRepository;
+&nbsp;    private final NotificacionRepository notificacionRepository;
+&nbsp;    private final InscripcionRepository inscripcionRepository;
+&nbsp;    private final PerfilEstudianteRepository perfilEstudianteRepository;
+&nbsp;    private final PerfilContadorRepository perfilContadorRepository;
+&nbsp;    private final InscripcionServiceImpl inscripcionService;
+&nbsp;    private final PasarelaPago pasarela;
+&nbsp;    private final ArchivoFirma archivoFirma;
+&nbsp;    private final CorreoService correoService;
+&nbsp;
+&nbsp;    // ── estudiante ──────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public CarritoResponse carrito(Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilEstudiante(usuario);</b>
+<b class="fc">&nbsp;        List&lt;PagoResponse.Item&gt; libres = new ArrayList&lt;&gt;(), enProceso = new ArrayList&lt;&gt;();</b>
+<b class="fc">&nbsp;        for (Inscripcion i : inscripcionRepository.findByEstudiante_IdOrderByFechaInscripcionDesc(est.getId())) {</b>
+<b class="fc">&nbsp;            if (!&quot;pendiente_pago&quot;.equals(i.getEstado())) continue;</b>
+<b class="fc">&nbsp;            (enPagoPendiente(i) ? enProceso : libres).add(item(i, i.getCurso().getPrecio()));</b>
+&nbsp;        }
+<b class="fc">&nbsp;        BigDecimal total = libres.stream().map(PagoResponse.Item::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);</b>
+<b class="fc">&nbsp;        return CarritoResponse.builder().items(libres).total(total).enProceso(enProceso).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public PagoResponse crearPago(CrearPagoRequest req, Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilEstudiante(usuario);</b>
+<b class="pc">&nbsp;        String medio = MEDIOS.get(req.getMedio() == null ? &quot;&quot; : req.getMedio().trim().toLowerCase());</b>
+<b class="fc">&nbsp;        if (medio == null) throw new IllegalArgumentException(&quot;Medio de pago no válido. Usa: tarjeta, pse, nequi o transferencia&quot;);</b>
+<b class="fc">&nbsp;        if (new HashSet&lt;&gt;(req.getIdsInscripcion()).size() != req.getIdsInscripcion().size())</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;Hay cursos repetidos en el carrito&quot;);</b>
+<b class="fc">&nbsp;        Pago pago = Pago.builder().estudiante(est).medioPago(medio).estado(&quot;pendiente&quot;).monto(BigDecimal.ZERO).build();</b>
+<b class="fc">&nbsp;        BigDecimal total = BigDecimal.ZERO;</b>
+<b class="fc">&nbsp;        for (Integer id : req.getIdsInscripcion()) {</b>
+<b class="fc">&nbsp;            Inscripcion i = inscripcionRepository.findById(id)</b>
+<b class="fc">&nbsp;                    .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La inscripción indicada no existe&quot;));</b>
+<b class="fc">&nbsp;            if (!i.getEstudiante().getId().equals(est.getId())) throw new SinPermisoException(&quot;Esta inscripción no es tuya&quot;);</b>
+<b class="fc">&nbsp;            String curso = i.getCurso().getNombre();</b>
+<b class="fc">&nbsp;            if (!&quot;pendiente_pago&quot;.equals(i.getEstado()))</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(&quot;El curso «&quot; + curso + &quot;» no está pendiente de pago&quot;);</b>
+<b class="fc">&nbsp;            if (enPagoPendiente(i))</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(&quot;El curso «&quot; + curso + &quot;» ya tiene un pago en proceso&quot;);</b>
+<b class="fc">&nbsp;            BigDecimal precio = i.getCurso().getPrecio();</b>
+<b class="pc">&nbsp;            if (precio == null || precio.signum() &lt;= 0)</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(&quot;El curso «&quot; + curso + &quot;» es gratuito; no requiere pago&quot;);</b>
+<b class="fc">&nbsp;            pago.getItems().add(PagoInscripcion.builder().pago(pago).inscripcion(i).montoAsignado(precio).build());</b>
+<b class="fc">&nbsp;            total = total.add(precio);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        pago.setMonto(total);</b>
+<b class="fc">&nbsp;        return aPago(pagoRepository.save(pago), false);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public PagoResponse pagarEnPasarela(Integer idPago, PagoPasarelaRequest datos, Usuario usuario) {
+<b class="fc">&nbsp;        Pago pago = pagoPropio(idPago, usuario);</b>
+<b class="fc">&nbsp;        if (!EN_LINEA.contains(pago.getMedioPago()))</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Este pago es por transferencia: adjunta el comprobante para que lo confirme un contador&quot;);</b>
+<b class="fc">&nbsp;        exigirPendiente(pago);</b>
+<b class="fc">&nbsp;        PasarelaPago.Resultado r = pasarela.cobrar(pago, datos);</b>
+<b class="fc">&nbsp;        pago.setReferenciaExterna(r.referencia());</b>
+<b class="fc">&nbsp;        if (r.aprobado()) aprobar(pago, null);</b>
+<b class="fc">&nbsp;        else rechazarPago(pago, r.motivo(), null);</b>
+<b class="fc">&nbsp;        return aPago(pago, false);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public PagoResponse adjuntarComprobante(Integer idPago, ComprobanteRequest req, Usuario usuario) {
+<b class="fc">&nbsp;        Pago pago = pagoPropio(idPago, usuario);</b>
+<b class="fc">&nbsp;        if (!&quot;transferencia&quot;.equals(pago.getMedioPago()))</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Solo los pagos por transferencia llevan comprobante&quot;);</b>
+<b class="fc">&nbsp;        exigirPendiente(pago);</b>
+<b class="fc">&nbsp;        Matcher m = ARCHIVO.matcher(req.getUrl().trim());</b>
+<b class="fc">&nbsp;        if (!m.matches()) throw new IllegalArgumentException(&quot;El comprobante debe ser un archivo subido a la plataforma (PDF, PNG o JPG)&quot;);</b>
+<b class="fc">&nbsp;        pago.setComprobanteUrl(&quot;/api/archivos/&quot; + m.group(1));            // se guarda sin la firma</b>
+<b class="fc">&nbsp;        return aPago(pagoRepository.save(pago), false);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public PagoResponse cancelar(Integer idPago, Usuario usuario) {
+<b class="fc">&nbsp;        Pago pago = pagoPropio(idPago, usuario);</b>
+<b class="fc">&nbsp;        exigirPendiente(pago);</b>
+<b class="fc">&nbsp;        pago.setEstado(&quot;cancelado&quot;);</b>
+<b class="fc">&nbsp;        return aPago(pagoRepository.save(pago), false);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;PagoResponse&gt; misPagos(Usuario usuario) {
+<b class="nc">&nbsp;        PerfilEstudiante est = perfilEstudiante(usuario);</b>
+<b class="nc">&nbsp;        return pagoRepository.findByEstudiante_IdOrderByCreadoEnDesc(est.getId()).stream().map(p -&gt; aPago(p, false)).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public PagoResponse miPago(Integer idPago, Usuario usuario) {
+<b class="fc">&nbsp;        return aPago(pagoPropio(idPago, usuario), false);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public FacturaResponse miFactura(Integer idFactura, Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilEstudiante(usuario);</b>
+<b class="fc">&nbsp;        Factura f = buscarFactura(idFactura);</b>
+<b class="fc">&nbsp;        if (!f.getEstudiante().getId().equals(est.getId())) throw new SinPermisoException(&quot;Esta factura no es tuya&quot;);</b>
+<b class="fc">&nbsp;        return aFactura(f);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── contador ────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;PagoResponse&gt; pagos(String estado, String medio, String busqueda, LocalDate desde, LocalDate hasta) {
+<b class="pc">&nbsp;        if (estado != null &amp;&amp; !estado.isBlank() &amp;&amp; !ESTADOS.contains(estado))</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;Estado no válido. Usa: pendiente, aprobado, rechazado, cancelado o reembolsado&quot;);</b>
+<b class="fc">&nbsp;        String medioCol = null;</b>
+<b class="pc">&nbsp;        if (medio != null &amp;&amp; !medio.isBlank()) {</b>
+<b class="fc">&nbsp;            medioCol = MEDIOS.get(medio.trim().toLowerCase());</b>
+<b class="pc">&nbsp;            if (medioCol == null) throw new IllegalArgumentException(&quot;Medio de pago no válido. Usa: tarjeta, pse, nequi o transferencia&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        validarRango(desde, hasta);</b>
+<b class="fc">&nbsp;        String q = normalizar(busqueda), mc = medioCol;</b>
+<b class="fc">&nbsp;        return pagoRepository.findAllByOrderByCreadoEnDesc().stream()</b>
+<b class="pc">&nbsp;                .filter(p -&gt; estado == null || estado.isBlank() || estado.equals(p.getEstado()))</b>
+<b class="fc">&nbsp;                .filter(p -&gt; mc == null || mc.equals(p.getMedioPago()))</b>
+<b class="fc">&nbsp;                .filter(p -&gt; enRango(p.getCreadoEn(), desde, hasta))</b>
+<b class="fc">&nbsp;                .filter(p -&gt; q.isEmpty() || normalizar(nombre(p.getEstudiante().getUsuario()) + &quot; &quot; + p.getEstudiante().getUsuario().getCorreo()</b>
+<b class="fc">&nbsp;                        + &quot; &quot; + Objects.toString(p.getReferenciaExterna(), &quot;&quot;) + &quot; &quot;</b>
+<b class="fc">&nbsp;                        + String.join(&quot; &quot;, p.getItems().stream().map(x -&gt; x.getInscripcion().getCurso().getNombre()).toList())).contains(q))</b>
+<b class="fc">&nbsp;                .map(p -&gt; aPago(p, true)).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+<b class="nc">&nbsp;    public PagoResponse pago(Integer idPago) { return aPago(buscarPago(idPago), true); }</b>
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public PagoResponse confirmar(Integer idPago, Usuario usuario) {
+<b class="fc">&nbsp;        PerfilContador contador = contadorQueResuelve(usuario);</b>
+<b class="fc">&nbsp;        Pago pago = buscarPago(idPago);</b>
+<b class="fc">&nbsp;        exigirTransferenciaPendiente(pago);</b>
+<b class="fc">&nbsp;        if (pago.getComprobanteUrl() == null)</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;El estudiante aún no ha adjuntado el comprobante de la transferencia&quot;);</b>
+<b class="fc">&nbsp;        aprobar(pago, contador);</b>
+<b class="fc">&nbsp;        return aPago(pago, true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public PagoResponse rechazar(Integer idPago, RechazoPagoRequest req, Usuario usuario) {
+<b class="fc">&nbsp;        PerfilContador contador = contadorQueResuelve(usuario);</b>
+<b class="fc">&nbsp;        Pago pago = buscarPago(idPago);</b>
+<b class="fc">&nbsp;        exigirTransferenciaPendiente(pago);</b>
+<b class="fc">&nbsp;        rechazarPago(pago, req.getMotivo().trim(), contador);</b>
+<b class="fc">&nbsp;        return aPago(pago, true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;FacturaResponse&gt; facturas(String busqueda, LocalDate desde, LocalDate hasta) {
+<b class="nc">&nbsp;        validarRango(desde, hasta);</b>
+<b class="nc">&nbsp;        String q = normalizar(busqueda);</b>
+<b class="nc">&nbsp;        return facturaRepository.findAllByOrderByFechaEmisionDesc().stream()</b>
+<b class="nc">&nbsp;                .filter(f -&gt; enRango(f.getFechaEmision(), desde, hasta))</b>
+<b class="nc">&nbsp;                .filter(f -&gt; q.isEmpty() || normalizar(f.getNumero() + &quot; &quot; + nombre(f.getEstudiante().getUsuario()) + &quot; &quot;</b>
+<b class="nc">&nbsp;                        + f.getEstudiante().getUsuario().getCorreo() + &quot; &quot; + Objects.toString(f.getDescripcion(), &quot;&quot;)).contains(q))</b>
+<b class="nc">&nbsp;                .map(this::aFactura).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+<b class="nc">&nbsp;    public FacturaResponse factura(Integer idFactura) { return aFactura(buscarFactura(idFactura)); }</b>
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public FacturaResponse enviarFactura(Integer idFactura, Usuario usuario) {
+<b class="fc">&nbsp;        contadorQueResuelve(usuario);</b>
+<b class="fc">&nbsp;        Factura f = buscarFactura(idFactura);</b>
+<b class="fc">&nbsp;        enviarPorCorreo(f);</b>
+<b class="fc">&nbsp;        return aFactura(f);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** El portal oculta Confirmar, Rechazar y Reenviar al auditor (el servidor igual los rechaza con 403). */
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public PermisosContadorResponse permisos(Usuario usuario) {
+<b class="fc">&nbsp;        PerfilContador c = perfilContadorRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SinPermisoException(&quot;Esta función es exclusiva de los contadores&quot;));</b>
+<b class="pc">&nbsp;        boolean puede = c.getEstado() == EstadoPerfil.activo &amp;&amp; c.getRolContador() != RolContador.auditor;</b>
+<b class="fc">&nbsp;        return PermisosContadorResponse.builder().rolContador(c.getRolContador().name()).puedeResolver(puede).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── reglas ──────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    /** Aprueba el pago: activa las inscripciones, emite la factura, la envía y notifica al estudiante. */
+&nbsp;    void aprobar(Pago pago, PerfilContador contador) {
+<b class="fc">&nbsp;        pago.setEstado(&quot;aprobado&quot;);</b>
+<b class="fc">&nbsp;        pago.setFechaPago(LocalDateTime.now());</b>
+<b class="fc">&nbsp;        pago.setContador(contador);</b>
+<b class="fc">&nbsp;        pago.setMotivoRechazo(null);</b>
+<b class="fc">&nbsp;        pagoRepository.save(pago);</b>
+<b class="fc">&nbsp;        pago.getItems().forEach(it -&gt; inscripcionService.activarPorPago(it.getInscripcion()));</b>
+<b class="fc">&nbsp;        Factura f = emitirFactura(pago);</b>
+<b class="fc">&nbsp;        enviarPorCorreo(f);</b>
+<b class="fc">&nbsp;        notificar(pago, &quot;Pago aprobado&quot;, &quot;Tu pago de &quot; + pesos(pago.getMonto()) + &quot; fue aprobado. Ya puedes ver tus cursos. Factura &quot; + f.getNumero() + &quot;.&quot;, contador);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void rechazarPago(Pago pago, String motivo, PerfilContador contador) {
+<b class="fc">&nbsp;        pago.setEstado(&quot;rechazado&quot;);</b>
+<b class="fc">&nbsp;        pago.setMotivoRechazo(motivo);</b>
+<b class="fc">&nbsp;        pago.setContador(contador);</b>
+<b class="fc">&nbsp;        pagoRepository.save(pago);</b>
+<b class="fc">&nbsp;        notificar(pago, &quot;Pago rechazado&quot;, &quot;Tu pago de &quot; + pesos(pago.getMonto()) + &quot; fue rechazado: &quot; + motivo + &quot;. Puedes intentarlo de nuevo desde el carrito.&quot;, contador);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Factura con número BIO-FAC-AAAA-000001; la fila del consecutivo se bloquea para no repetir números. */
+&nbsp;    Factura emitirFactura(Pago pago) {
+<b class="fc">&nbsp;        int anio = LocalDate.now().getYear();</b>
+<b class="fc">&nbsp;        ConsecutivoFactura c = consecutivoRepository.bloquear(anio).orElseGet(() -&gt; ConsecutivoFactura.builder().anio(anio).ultimo(0).build());</b>
+<b class="fc">&nbsp;        c.setUltimo(c.getUltimo() + 1);</b>
+<b class="fc">&nbsp;        consecutivoRepository.save(c);</b>
+<b class="fc">&nbsp;        DatosFacturacion datos = datosFacturacionRepository.findFirstByOrderByActualizadoEnDescIdDesc().orElse(null);</b>
+<b class="fc">&nbsp;        String descripcion = &quot;Inscripción a: &quot; + String.join(&quot;, &quot;, pago.getItems().stream().map(i -&gt; i.getInscripcion().getCurso().getNombre()).toList());</b>
+<b class="fc">&nbsp;        Factura f = Factura.builder().pago(pago).estudiante(pago.getEstudiante()).datosFacturacion(datos)</b>
+<b class="fc">&nbsp;                .numero(String.format(&quot;BIO-FAC-%d-%06d&quot;, anio, c.getUltimo()))</b>
+<b class="fc">&nbsp;                .descripcion(descripcion).montoTotal(pago.getMonto()).montoPagado(pago.getMonto()).estado(&quot;emitida&quot;).build();</b>
+<b class="fc">&nbsp;        return facturaRepository.save(f);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Envía la factura al correo del estudiante (si el correo no está configurado, queda en la consola). */
+&nbsp;    private void enviarPorCorreo(Factura f) {
+<b class="fc">&nbsp;        Usuario u = f.getEstudiante().getUsuario();</b>
+<b class="fc">&nbsp;        log.info(&quot;Factura {} enviada por correo a {} ({})&quot;, f.getNumero(), u.getCorreo(), pesos(f.getMontoTotal()));</b>
+<b class="fc">&nbsp;        StringBuilder filas = new StringBuilder();</b>
+<b class="fc">&nbsp;        f.getPago().getItems().forEach(it -&gt; filas.append(&quot;&lt;tr&gt;&lt;td style=\&quot;padding:8px;border-bottom:1px solid #E0E2E8\&quot;&gt;Inscripción — &quot;)</b>
+<b class="fc">&nbsp;                .append(org.springframework.web.util.HtmlUtils.htmlEscape(it.getInscripcion().getCurso().getNombre()))</b>
+<b class="fc">&nbsp;                .append(&quot;&lt;/td&gt;&lt;td style=\&quot;padding:8px;border-bottom:1px solid #E0E2E8;text-align:right\&quot;&gt;&quot;)</b>
+<b class="fc">&nbsp;                .append(pesos(it.getMontoAsignado())).append(&quot;&lt;/td&gt;&lt;/tr&gt;&quot;));</b>
+<b class="fc">&nbsp;        DatosFacturacion d = f.getDatosFacturacion();</b>
+<b class="pc">&nbsp;        String pie = (d != null ? org.springframework.web.util.HtmlUtils.htmlEscape(d.getRazonSocial() + &quot; · NIT &quot; + d.getNit()) + &quot; · &quot; : &quot;&quot;)</b>
+<b class="fc">&nbsp;                + &quot;Medio de pago: &quot; + NOMBRES_MEDIO.getOrDefault(f.getPago().getMedioPago(), f.getPago().getMedioPago())</b>
+<b class="fc">&nbsp;                + (f.getPago().getReferenciaExterna() != null ? &quot; · Ref. &quot; + org.springframework.web.util.HtmlUtils.htmlEscape(f.getPago().getReferenciaExterna()) : &quot;&quot;);</b>
+<b class="fc">&nbsp;        correoService.factura(u.getCorreo(), u.getNombre(), f.getNumero(), filas.toString(), pesos(f.getMontoTotal()), pie);</b>
+<b class="fc">&nbsp;        f.setEnviadaPorCorreo(true);</b>
+<b class="fc">&nbsp;        f.setEnviadaEn(LocalDateTime.now());</b>
+<b class="fc">&nbsp;        facturaRepository.save(f);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void notificar(Pago pago, String titulo, String contenido, PerfilContador contador) {
+<b class="fc">&nbsp;        notificacionRepository.save(Notificacion.builder().usuario(pago.getEstudiante().getUsuario())</b>
+<b class="fc">&nbsp;                .emisor(contador != null ? contador.getUsuario() : null)</b>
+<b class="fc">&nbsp;                .tipo(&quot;pago&quot;).entidadId(pago.getId()).titulo(titulo).contenido(contenido).build());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private boolean enPagoPendiente(Inscripcion i) {
+<b class="fc">&nbsp;        return pagoInscripcionRepository.existsByInscripcion_IdAndPago_EstadoIn(i.getId(), List.of(&quot;pendiente&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static void exigirPendiente(Pago pago) {
+<b class="fc">&nbsp;        if (!&quot;pendiente&quot;.equals(pago.getEstado())) throw new SolicitudInvalidaException(&quot;El pago ya fue procesado (estado &quot; + pago.getEstado() + &quot;)&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static void exigirTransferenciaPendiente(Pago pago) {
+<b class="fc">&nbsp;        if (EN_LINEA.contains(pago.getMedioPago())) throw new SolicitudInvalidaException(&quot;Los pagos en línea los confirma la pasarela, no un contador&quot;);</b>
+<b class="fc">&nbsp;        exigirPendiente(pago);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Contador activo que puede resolver pagos: administrador financiero o auxiliar (el auditor solo consulta). */
+&nbsp;    private PerfilContador contadorQueResuelve(Usuario usuario) {
+<b class="fc">&nbsp;        PerfilContador c = perfilContadorRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SinPermisoException(&quot;Esta función es exclusiva de los contadores&quot;));</b>
+<b class="pc">&nbsp;        if (c.getEstado() != EstadoPerfil.activo) throw new SinPermisoException(&quot;Tu perfil de contador no está activo&quot;);</b>
+<b class="fc">&nbsp;        if (c.getRolContador() == RolContador.auditor) throw new SinPermisoException(&quot;El rol auditor solo consulta pagos y facturas&quot;);</b>
+<b class="fc">&nbsp;        return c;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Pago pagoPropio(Integer idPago, Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilEstudiante(usuario);</b>
+<b class="fc">&nbsp;        Pago p = buscarPago(idPago);</b>
+<b class="fc">&nbsp;        if (!p.getEstudiante().getId().equals(est.getId())) throw new SinPermisoException(&quot;Este pago no es tuyo&quot;);</b>
+<b class="fc">&nbsp;        return p;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Pago buscarPago(Integer id) {
+<b class="fc">&nbsp;        return pagoRepository.findById(id).orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El pago indicado no existe&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Factura buscarFactura(Integer id) {
+<b class="fc">&nbsp;        return facturaRepository.findById(id).orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La factura indicada no existe&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private PerfilEstudiante perfilEstudiante(Usuario usuario) {
+<b class="fc">&nbsp;        return perfilEstudianteRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SinPermisoException(&quot;Esta función es exclusiva de los estudiantes&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static void validarRango(LocalDate desde, LocalDate hasta) {
+<b class="pc">&nbsp;        if (desde != null &amp;&amp; hasta != null &amp;&amp; desde.isAfter(hasta)) throw new IllegalArgumentException(&quot;La fecha inicial no puede ser posterior a la final&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static boolean enRango(LocalDateTime f, LocalDate desde, LocalDate hasta) {
+<b class="pc">&nbsp;        if (f == null) return desde == null &amp;&amp; hasta == null;</b>
+<b class="fc">&nbsp;        LocalDate d = f.toLocalDate();</b>
+<b class="pc">&nbsp;        return (desde == null || !d.isBefore(desde)) &amp;&amp; (hasta == null || !d.isAfter(hasta));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static String normalizar(String s) {
+<b class="fc">&nbsp;        if (s == null) return &quot;&quot;;</b>
+<b class="fc">&nbsp;        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll(&quot;\\p{M}&quot;, &quot;&quot;).toLowerCase().trim();</b>
+&nbsp;    }
+&nbsp;
+<b class="fc">&nbsp;    private static String nombre(Usuario u) { return u.getNombre() + &quot; &quot; + u.getApellido(); }</b>
+&nbsp;
+&nbsp;    static String pesos(BigDecimal v) {
+<b class="pc">&nbsp;        return &quot;$&quot; + String.format(Locale.forLanguageTag(&quot;es-CO&quot;), &quot;%,.0f&quot;, v == null ? BigDecimal.ZERO : v);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── conversión ──────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    private static PagoResponse.Item item(Inscripcion i, BigDecimal monto) {
+<b class="fc">&nbsp;        Curso c = i.getCurso();</b>
+<b class="fc">&nbsp;        return PagoResponse.Item.builder().idInscripcion(i.getId()).idCurso(c.getId()).curso(c.getNombre()).codigoCurso(c.getCodigo()).monto(monto)</b>
+<b class="pc">&nbsp;                .renovacion(&quot;pendiente_pago&quot;.equals(i.getEstado()) &amp;&amp; i.getAccesoDesde() != null).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private PagoResponse aPago(Pago p, boolean conEstudiante) {
+<b class="pc">&nbsp;        Optional&lt;Factura&gt; f = p.getId() == null ? Optional.empty() : facturaRepository.findByPago_Id(p.getId());</b>
+<b class="fc">&nbsp;        Usuario u = p.getEstudiante().getUsuario();</b>
+<b class="fc">&nbsp;        return PagoResponse.builder()</b>
+<b class="fc">&nbsp;                .id(p.getId()).medio(p.getMedioPago()).medioNombre(NOMBRES_MEDIO.getOrDefault(p.getMedioPago(), p.getMedioPago()))</b>
+<b class="fc">&nbsp;                .enLinea(EN_LINEA.contains(p.getMedioPago())).estado(p.getEstado()).monto(p.getMonto())</b>
+<b class="fc">&nbsp;                .creadoEn(p.getCreadoEn()).fechaPago(p.getFechaPago()).referencia(p.getReferenciaExterna()).motivoRechazo(p.getMotivoRechazo())</b>
+<b class="fc">&nbsp;                .comprobanteUrl(archivoFirma.firmar(p.getComprobanteUrl()))</b>
+<b class="fc">&nbsp;                .items(p.getItems().stream().map(x -&gt; item(x.getInscripcion(), x.getMontoAsignado())).toList())</b>
+<b class="fc">&nbsp;                .idFactura(f.map(Factura::getId).orElse(null)).numeroFactura(f.map(Factura::getNumero).orElse(null))</b>
+<b class="fc">&nbsp;                .idEstudiante(conEstudiante ? p.getEstudiante().getId() : null)</b>
+<b class="fc">&nbsp;                .estudiante(conEstudiante ? nombre(u) : null).correo(conEstudiante ? u.getCorreo() : null)</b>
+<b class="fc">&nbsp;                .resueltoPor(conEstudiante &amp;&amp; p.getContador() != null ? nombre(p.getContador().getUsuario()) : null)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private FacturaResponse aFactura(Factura f) {
+<b class="fc">&nbsp;        Pago p = f.getPago();</b>
+<b class="fc">&nbsp;        DatosFacturacion d = f.getDatosFacturacion();</b>
+<b class="fc">&nbsp;        Usuario u = f.getEstudiante().getUsuario();</b>
+<b class="fc">&nbsp;        return FacturaResponse.builder()</b>
+<b class="fc">&nbsp;                .id(f.getId()).numero(f.getNumero()).fechaEmision(f.getFechaEmision()).estado(f.getEstado())</b>
+<b class="pc">&nbsp;                .razonSocial(d != null ? d.getRazonSocial() : null).nit(d != null ? d.getNit() : null).direccionEmisor(FinanzasServiceImpl.direccionCompleta(d))</b>
+<b class="fc">&nbsp;                .idEstudiante(f.getEstudiante().getId()).estudiante(nombre(u)).correo(u.getCorreo()).documento(u.getDocIdentidad())</b>
+<b class="fc">&nbsp;                .descripcion(f.getDescripcion())</b>
+<b class="fc">&nbsp;                .items(p.getItems().stream().map(x -&gt; item(x.getInscripcion(), x.getMontoAsignado())).toList())</b>
+<b class="fc">&nbsp;                .montoTotal(f.getMontoTotal()).montoPagado(f.getMontoPagado())</b>
+<b class="fc">&nbsp;                .idPago(p.getId()).medioNombre(NOMBRES_MEDIO.getOrDefault(p.getMedioPago(), p.getMedioPago())).referencia(p.getReferenciaExterna())</b>
+<b class="fc">&nbsp;                .enviadaPorCorreo(f.getEnviadaPorCorreo()).enviadaEn(f.getEnviadaEn())</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

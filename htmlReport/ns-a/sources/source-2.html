@@ -1,0 +1,105 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > SolicitudReembolsoRequest</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: SolicitudReembolsoRequest (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">SolicitudReembolsoRequest</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import jakarta.validation.constraints.NotBlank;
+&nbsp;import jakarta.validation.constraints.NotEmpty;
+&nbsp;import jakarta.validation.constraints.NotNull;
+&nbsp;import jakarta.validation.constraints.Size;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Solicitud de reembolso: el pago, los cursos elegidos y el motivo. Los datos de la devolución solo se piden
+&nbsp; * cuando el pago fue por PSE o transferencia (medioDevolucion: cuenta_bancaria o nequi); con tarjeta o Nequi
+&nbsp; * se devuelve al mismo medio.
+&nbsp; */
+&nbsp;@Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;public class SolicitudReembolsoRequest {
+&nbsp;    @NotNull(message = &quot;Indica el pago&quot;)
+&nbsp;    private Integer idPago;
+&nbsp;
+&nbsp;    @NotEmpty(message = &quot;Selecciona al menos un curso para reembolsar&quot;)
+&nbsp;    private List&lt;Integer&gt; idsInscripcion;
+&nbsp;
+&nbsp;    @NotBlank(message = &quot;Escribe el motivo del reembolso&quot;)
+&nbsp;    @Size(min = 10, max = 500, message = &quot;El motivo debe tener entre 10 y 500 caracteres&quot;)
+&nbsp;    private String motivo;
+&nbsp;
+&nbsp;    /** mismo_medio, cuenta_bancaria o nequi. */
+&nbsp;    private String medioDevolucion;
+&nbsp;    private String banco;
+&nbsp;    /** ahorros o corriente. */
+&nbsp;    private String tipoCuenta;
+&nbsp;    private String numeroCuenta;
+&nbsp;    private String titular;
+&nbsp;    private String documentoTitular;
+&nbsp;    private String telefonoNequi;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

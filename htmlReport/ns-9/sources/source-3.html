@@ -1,0 +1,241 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > AfiliacionEstudianteServiceImpl</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service.impl</a>
+</div>
+
+<h1>Coverage Summary for Class: AfiliacionEstudianteServiceImpl (co.biolearn.service.impl)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">AfiliacionEstudianteServiceImpl</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (7/7)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    88,2%
+  </span>
+  <span class="absValue">
+    (30/34)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (54/54)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service.impl;
+&nbsp;
+&nbsp;import co.biolearn.dto.PerfilEstudianteResponse;
+&nbsp;import co.biolearn.dto.UnirseInstitucionRequest;
+&nbsp;import co.biolearn.enums.EstadoEstudiante;
+&nbsp;import co.biolearn.exception.RecursoNoEncontradoException;
+&nbsp;import co.biolearn.exception.SinPermisoException;
+&nbsp;import co.biolearn.exception.SolicitudInvalidaException;
+&nbsp;import co.biolearn.model.Institucion;
+&nbsp;import co.biolearn.model.Notificacion;
+&nbsp;import co.biolearn.model.PerfilEstudiante;
+&nbsp;import co.biolearn.model.Usuario;
+&nbsp;import co.biolearn.repository.InstitucionRepository;
+&nbsp;import co.biolearn.repository.NotificacionRepository;
+&nbsp;import co.biolearn.repository.PerfilEstudianteRepository;
+&nbsp;import co.biolearn.service.AfiliacionEstudianteService;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;import org.springframework.transaction.annotation.Transactional;
+&nbsp;
+&nbsp;/**
+&nbsp; * Institución del estudiante («Mi institución» en Mi perfil y Usuarios del Administrador).
+&nbsp; * - Unirse o cambiar de colegio con el código de afiliación del nuevo colegio: mismas reglas del registro
+&nbsp; *   (código válido, institución activa y cupos disponibles). El código prueba que el nuevo colegio lo autoriza.
+&nbsp; * - Salir del colegio: queda como estudiante independiente y libera su cupo.
+&nbsp; * - El Administrador puede asignar, cambiar o quitar la institución (casos especiales: código perdido, error).
+&nbsp; * El estudiante conserva siempre sus cursos (los paga él, aunque haya entrado con un código del colegio), su progreso,
+&nbsp; * sus pagos y sus certificados. Las inscripciones guardan el vínculo con el colegio con que se hicieron (historial).
+&nbsp; */
+&nbsp;@Service
+&nbsp;@RequiredArgsConstructor
+&nbsp;public class AfiliacionEstudianteServiceImpl implements AfiliacionEstudianteService {
+&nbsp;
+&nbsp;    static final String CONSERVA = &quot;Conservas tus cursos, tu progreso, tus pagos y tus certificados.&quot;;
+&nbsp;
+&nbsp;    private final PerfilEstudianteRepository perfilEstudianteRepository;
+&nbsp;    private final InstitucionRepository institucionRepository;
+&nbsp;    private final NotificacionRepository notificacionRepository;
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public PerfilEstudianteResponse unirse(UnirseInstitucionRequest request, Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilEstudianteRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SinPermisoException(&quot;Esta función es exclusiva de los estudiantes&quot;));</b>
+<b class="fc">&nbsp;        Institucion inst = institucionRepository.findByCodigoAfiliacionIgnoreCase(request.getCodigoAfiliacion().trim())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SolicitudInvalidaException(&quot;El código de institución no es válido. Verifícalo con tu colegio.&quot;));</b>
+<b class="fc">&nbsp;        Institucion anterior = est.getInstitucion();</b>
+<b class="fc">&nbsp;        if (anterior != null &amp;&amp; anterior.getId().equals(inst.getId()))</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Ya perteneces a «&quot; + inst.getNombre() + &quot;»&quot;);</b>
+<b class="fc">&nbsp;        validarDisponible(inst);</b>
+<b class="fc">&nbsp;        vincular(est, inst);</b>
+<b class="fc">&nbsp;        notificar(usuario, null, inst.getId(), anterior == null ? &quot;Te uniste a &quot; + inst.getNombre() : &quot;Cambiaste a &quot; + inst.getNombre(),</b>
+<b class="fc">&nbsp;                (anterior == null ? &quot;&quot; : &quot;Ya no perteneces a &quot; + anterior.getNombre() + &quot;. &quot;)</b>
+&nbsp;                        + &quot;Ahora ves los cursos de tu colegio y puedes usar sus códigos de inscripción. &quot; + CONSERVA);
+<b class="fc">&nbsp;        return aPerfil(est);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public PerfilEstudianteResponse salir(Usuario usuario) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilEstudianteRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SinPermisoException(&quot;Esta función es exclusiva de los estudiantes&quot;));</b>
+<b class="fc">&nbsp;        Institucion anterior = est.getInstitucion();</b>
+<b class="fc">&nbsp;        if (anterior == null) throw new SolicitudInvalidaException(&quot;No perteneces a ningún colegio&quot;);</b>
+<b class="fc">&nbsp;        vincular(est, null);</b>
+<b class="fc">&nbsp;        notificar(usuario, null, anterior.getId(), &quot;Saliste de &quot; + anterior.getNombre(),</b>
+&nbsp;                &quot;Ahora eres estudiante independiente. &quot; + CONSERVA + &quot; Puedes unirte a un colegio cuando quieras con su código de afiliación.&quot;);
+<b class="fc">&nbsp;        return aPerfil(est);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public PerfilEstudianteResponse asignarPorAdministrador(Integer idUsuario, Integer idInstitucion, Usuario administrador) {
+<b class="fc">&nbsp;        PerfilEstudiante est = perfilEstudianteRepository.findByUsuario_Id(idUsuario)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SolicitudInvalidaException(&quot;Solo se puede cambiar así la institución de un estudiante&quot;));</b>
+<b class="fc">&nbsp;        Institucion anterior = est.getInstitucion();</b>
+<b class="fc">&nbsp;        Usuario u = est.getUsuario();</b>
+<b class="fc">&nbsp;        if (idInstitucion == null) {</b>
+<b class="fc">&nbsp;            if (anterior == null) throw new SolicitudInvalidaException(&quot;El estudiante ya es independiente&quot;);</b>
+<b class="fc">&nbsp;            vincular(est, null);</b>
+<b class="fc">&nbsp;            notificar(u, administrador, anterior.getId(), &quot;Ya no perteneces a &quot; + anterior.getNombre(),</b>
+&nbsp;                    &quot;El administrador te dejó como estudiante independiente. &quot; + CONSERVA);
+<b class="fc">&nbsp;            return aPerfil(est);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        Institucion inst = institucionRepository.findById(idInstitucion)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La institución indicada no existe&quot;));</b>
+<b class="pc">&nbsp;        if (anterior != null &amp;&amp; anterior.getId().equals(inst.getId()))</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;El estudiante ya pertenece a esa institución&quot;);</b>
+<b class="fc">&nbsp;        validarDisponible(inst);</b>
+<b class="fc">&nbsp;        vincular(est, inst);</b>
+<b class="fc">&nbsp;        notificar(u, administrador, inst.getId(), &quot;Ahora perteneces a &quot; + inst.getNombre(),</b>
+<b class="pc">&nbsp;                &quot;El administrador te vinculó a &quot; + inst.getNombre() + (anterior != null ? &quot; (antes &quot; + anterior.getNombre() + &quot;)&quot; : &quot;&quot;) + &quot;. &quot; + CONSERVA);</b>
+<b class="fc">&nbsp;        return aPerfil(est);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Institución activa y con cupo (los cupos cuentan a los estudiantes activos vinculados). */
+&nbsp;    private void validarDisponible(Institucion inst) {
+<b class="fc">&nbsp;        if (!&quot;activa&quot;.equalsIgnoreCase(inst.getEstado()))</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Esta institución no está activa en este momento&quot;);</b>
+<b class="fc">&nbsp;        Integer cupos = inst.getCuposContratados();</b>
+<b class="fc">&nbsp;        if (cupos != null &amp;&amp; perfilEstudianteRepository.countByInstitucion_IdAndEstado(inst.getId(), EstadoEstudiante.activo) &gt;= cupos)</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Tu institución no tiene cupos disponibles en este momento. Comunícate con tu colegio.&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void vincular(PerfilEstudiante est, Institucion inst) {
+<b class="fc">&nbsp;        est.setInstitucion(inst);</b>
+<b class="fc">&nbsp;        perfilEstudianteRepository.save(est);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void notificar(Usuario destino, Usuario emisor, Integer idInstitucion, String titulo, String contenido) {
+<b class="fc">&nbsp;        notificacionRepository.save(Notificacion.builder().usuario(destino).emisor(emisor).tipo(&quot;sistema&quot;).entidadId(idInstitucion)</b>
+<b class="fc">&nbsp;                .titulo(titulo).contenido(contenido).build());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static PerfilEstudianteResponse aPerfil(PerfilEstudiante est) {
+<b class="fc">&nbsp;        Usuario u = est.getUsuario();</b>
+<b class="fc">&nbsp;        Institucion inst = est.getInstitucion();</b>
+<b class="fc">&nbsp;        return PerfilEstudianteResponse.builder()</b>
+<b class="fc">&nbsp;                .idEstudiante(est.getId()).nombre(u.getNombre() + &quot; &quot; + u.getApellido()).correo(u.getCorreo())</b>
+<b class="fc">&nbsp;                .idInstitucion(inst != null ? inst.getId() : null).institucion(inst != null ? inst.getNombre() : null)</b>
+<b class="pc">&nbsp;                .grado(est.getGrado() != null ? est.getGrado().getNombre() : null)</b>
+<b class="pc">&nbsp;                .area(est.getArea() != null ? est.getArea().getNombre() : null)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

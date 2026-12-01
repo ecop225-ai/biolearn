@@ -1,0 +1,592 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > CursoServiceImpl</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service.impl</a>
+</div>
+
+<h1>Coverage Summary for Class: CursoServiceImpl (co.biolearn.service.impl)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">CursoServiceImpl</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    94,3%
+  </span>
+  <span class="absValue">
+    (33/35)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    78%
+  </span>
+  <span class="absValue">
+    (142/182)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    95,4%
+  </span>
+  <span class="absValue">
+    (250/262)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service.impl;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.enums.EstadoPerfilAmplio;
+&nbsp;import co.biolearn.enums.EstadoUsuario;
+&nbsp;import co.biolearn.exception.RecursoNoEncontradoException;
+&nbsp;import co.biolearn.exception.SolicitudInvalidaException;
+&nbsp;import co.biolearn.model.*;
+&nbsp;import co.biolearn.repository.*;
+&nbsp;import co.biolearn.service.CursoService;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;import org.springframework.transaction.annotation.Transactional;
+&nbsp;
+&nbsp;import java.math.BigDecimal;
+&nbsp;import java.text.Normalizer;
+&nbsp;import java.util.*;
+&nbsp;
+&nbsp;/**
+&nbsp; * Gestión de cursos (Fase 1: Administrador).
+&nbsp; * Reglas principales:
+&nbsp; *  - Un curso nace en borrador; solo el Administrador lo publica (también los que en la Fase 2 cree un docente).
+&nbsp; *  - Para publicar necesita docente titular activo, descripción, y área y grado activos.
+&nbsp; *  - Transiciones: borrador→activo, activo→cerrado, cerrado→activo, (borrador|activo|cerrado)→archivado, archivado→borrador.
+&nbsp; *  - &quot;Eliminar&quot; es archivar: un curso archivado no se edita, no se ofrece en el catálogo ni admite contrataciones.
+&nbsp; */
+&nbsp;@Service
+&nbsp;@RequiredArgsConstructor
+&nbsp;public class CursoServiceImpl implements CursoService {
+&nbsp;
+&nbsp;    static final String BORRADOR = &quot;borrador&quot;, ACTIVO = &quot;activo&quot;, CERRADO = &quot;cerrado&quot;, ARCHIVADO = &quot;archivado&quot;;
+<b class="fc">&nbsp;    private static final Set&lt;String&gt; ESTADOS = Set.of(BORRADOR, ACTIVO, CERRADO, ARCHIVADO);</b>
+<b class="fc">&nbsp;    private static final Map&lt;String, Set&lt;String&gt;&gt; TRANSICIONES = Map.of(</b>
+<b class="fc">&nbsp;            BORRADOR, Set.of(ACTIVO, ARCHIVADO),</b>
+<b class="fc">&nbsp;            ACTIVO, Set.of(CERRADO, ARCHIVADO),</b>
+<b class="fc">&nbsp;            CERRADO, Set.of(ACTIVO, ARCHIVADO),</b>
+<b class="fc">&nbsp;            ARCHIVADO, Set.of(BORRADOR));</b>
+<b class="fc">&nbsp;    private static final List&lt;String&gt; DIAS = List.of(&quot;lunes&quot;, &quot;martes&quot;, &quot;miercoles&quot;, &quot;jueves&quot;, &quot;viernes&quot;, &quot;sabado&quot;, &quot;domingo&quot;);</b>
+<b class="fc">&nbsp;    private static final Set&lt;String&gt; ROLES_ADICIONALES = Set.of(&quot;colaborador&quot;, &quot;invitado&quot;);</b>
+&nbsp;
+&nbsp;    private final CursoRepository cursoRepository;
+&nbsp;    private final CursoDocenteRepository cursoDocenteRepository;
+&nbsp;    private final HorarioCursoRepository horarioRepository;
+&nbsp;    private final InstitucionCursoContratadoRepository contratacionRepository;
+&nbsp;    private final GradoRepository gradoRepository;
+&nbsp;    private final AreaAcademicaRepository areaRepository;
+&nbsp;    private final PerfilDocenteRepository perfilDocenteRepository;
+&nbsp;    private final PerfilAdminRepository perfilAdminRepository;
+&nbsp;    private final InstitucionRepository institucionRepository;
+&nbsp;    private final LeccionRepository leccionRepository;
+&nbsp;    private final InscripcionRepository inscripcionRepository;
+&nbsp;
+&nbsp;    // ── consulta ────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;CursoResponse&gt; listar(String estado, Integer idArea, Integer idGrado, Integer idDocente, String busqueda) {
+<b class="pc">&nbsp;        List&lt;Curso&gt; cursos = (estado != null &amp;&amp; !estado.isBlank())</b>
+<b class="fc">&nbsp;                ? cursoRepository.findByEstadoOrderByNombreAsc(validarEstado(estado))</b>
+<b class="fc">&nbsp;                : cursoRepository.findAllByOrderByNombreAsc();</b>
+<b class="fc">&nbsp;        String q = busqueda != null ? normalizar(busqueda) : &quot;&quot;;</b>
+<b class="fc">&nbsp;        return cursos.stream()</b>
+<b class="fc">&nbsp;                .filter(c -&gt; idArea == null || c.getArea().getId().equals(idArea))</b>
+<b class="fc">&nbsp;                .filter(c -&gt; idGrado == null || c.getGrado().getId().equals(idGrado))</b>
+<b class="fc">&nbsp;                .filter(c -&gt; idDocente == null || (c.getDocenteTitular() != null &amp;&amp; c.getDocenteTitular().getUsuario().getId().equals(idDocente)))</b>
+<b class="fc">&nbsp;                .filter(c -&gt; q.isEmpty() || normalizar(c.getNombre() + &quot; &quot; + Objects.toString(c.getDescripcion(), &quot;&quot;) + &quot; &quot; + nombreDocente(c.getDocenteTitular())).contains(q))</b>
+<b class="fc">&nbsp;                .map(this::aResponse)</b>
+<b class="fc">&nbsp;                .toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public CursoResponse obtener(Integer id) {
+<b class="fc">&nbsp;        return aResponse(buscar(id));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── crear y editar ──────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public CursoResponse crear(CrearCursoRequest request, Integer idUsuarioAdmin) {
+<b class="fc">&nbsp;        String nombre = request.getNombre().trim();</b>
+<b class="fc">&nbsp;        if (cursoRepository.existsByNombreIgnoreCaseAndEstadoNot(nombre, ARCHIVADO)) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Ya existe un curso con ese nombre&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        Curso curso = Curso.builder()</b>
+<b class="fc">&nbsp;                .nombre(nombre)</b>
+<b class="fc">&nbsp;                .area(buscarArea(request.getIdArea()))</b>
+<b class="fc">&nbsp;                .grado(buscarGrado(request.getIdGrado()))</b>
+<b class="fc">&nbsp;                .descripcion(texto(request.getDescripcion()))</b>
+<b class="fc">&nbsp;                .objetivos(texto(request.getObjetivos()))</b>
+<b class="fc">&nbsp;                .precio(request.getPrecio() != null ? request.getPrecio() : BigDecimal.ZERO)</b>
+<b class="fc">&nbsp;                .soloInstitucional(Boolean.TRUE.equals(request.getSoloInstitucional()))</b>
+<b class="pc">&nbsp;                .creditos(request.getCreditos() != null ? request.getCreditos() : 0)</b>
+<b class="fc">&nbsp;                .horasEstimadas(request.getHorasEstimadas())</b>
+<b class="pc">&nbsp;                .mesesParaTerminar(request.getMesesParaTerminar() != null ? request.getMesesParaTerminar() : 12)</b>
+<b class="pc">&nbsp;                .mesesRepaso(request.getMesesRepaso() != null ? request.getMesesRepaso() : 6)</b>
+<b class="fc">&nbsp;                .imagenPortada(limpiar(request.getImagenPortada()))</b>
+<b class="fc">&nbsp;                .adminCreador(idUsuarioAdmin != null ? perfilAdminRepository.findByUsuario_Id(idUsuarioAdmin).orElse(null) : null)</b>
+<b class="fc">&nbsp;                .estado(BORRADOR) // siempre nace en borrador: publicar es una decisión aparte</b>
+<b class="fc">&nbsp;                .build();</b>
+<b class="fc">&nbsp;        PerfilDocente titular = request.getIdDocenteTitular() != null ? buscarDocenteActivo(request.getIdDocenteTitular()) : null;</b>
+<b class="fc">&nbsp;        curso.setDocenteTitular(titular);</b>
+<b class="fc">&nbsp;        curso = cursoRepository.save(curso);</b>
+<b class="fc">&nbsp;        if (titular != null) sincronizarTitular(curso, null, titular);</b>
+<b class="fc">&nbsp;        return aResponse(curso);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public CursoResponse actualizar(Integer id, ActualizarCursoRequest request) {
+<b class="fc">&nbsp;        Curso curso = buscarEditable(id);</b>
+<b class="pc">&nbsp;        if (request.getNombre() != null &amp;&amp; !request.getNombre().isBlank()) {</b>
+<b class="fc">&nbsp;            String nombre = request.getNombre().trim();</b>
+<b class="pc">&nbsp;            if (cursoRepository.existsByNombreIgnoreCaseAndEstadoNotAndIdNot(nombre, ARCHIVADO, id)) {</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(&quot;Ya existe otro curso con ese nombre&quot;);</b>
+&nbsp;            }
+<b class="nc">&nbsp;            curso.setNombre(nombre);</b>
+&nbsp;        }
+<b class="pc">&nbsp;        if (request.getIdArea() != null) curso.setArea(buscarArea(request.getIdArea()));</b>
+<b class="pc">&nbsp;        if (request.getIdGrado() != null) curso.setGrado(buscarGrado(request.getIdGrado()));</b>
+<b class="pc">&nbsp;        if (request.getDescripcion() != null) curso.setDescripcion(texto(request.getDescripcion()));</b>
+<b class="pc">&nbsp;        if (request.getObjetivos() != null) curso.setObjetivos(texto(request.getObjetivos()));</b>
+<b class="fc">&nbsp;        if (request.getPrecio() != null) curso.setPrecio(request.getPrecio());</b>
+<b class="pc">&nbsp;        if (request.getSoloInstitucional() != null) curso.setSoloInstitucional(request.getSoloInstitucional());</b>
+<b class="pc">&nbsp;        if (request.getCreditos() != null) curso.setCreditos(request.getCreditos());</b>
+<b class="pc">&nbsp;        if (request.getHorasEstimadas() != null) curso.setHorasEstimadas(request.getHorasEstimadas());</b>
+&nbsp;        // Acceso por tiempo: el cambio aplica a los plazos que empiecen después; los vigentes conservan su fecha
+<b class="pc">&nbsp;        if (request.getMesesParaTerminar() != null) curso.setMesesParaTerminar(request.getMesesParaTerminar());</b>
+<b class="pc">&nbsp;        if (request.getMesesRepaso() != null) curso.setMesesRepaso(request.getMesesRepaso());</b>
+<b class="pc">&nbsp;        if (request.getImagenPortada() != null) curso.setImagenPortada(limpiar(request.getImagenPortada()));</b>
+<b class="fc">&nbsp;        if (request.getIdDocenteTitular() != null) {</b>
+<b class="fc">&nbsp;            PerfilDocente nuevo = buscarDocenteActivo(request.getIdDocenteTitular());</b>
+<b class="fc">&nbsp;            PerfilDocente anterior = curso.getDocenteTitular();</b>
+<b class="pc">&nbsp;            if (anterior == null || !anterior.getId().equals(nuevo.getId())) {</b>
+<b class="fc">&nbsp;                curso.setDocenteTitular(nuevo);</b>
+<b class="fc">&nbsp;                sincronizarTitular(curso, anterior, nuevo);</b>
+&nbsp;            }
+&nbsp;        }
+<b class="fc">&nbsp;        return aResponse(cursoRepository.save(curso));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── estados ─────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public CursoResponse cambiarEstado(Integer id, CambiarEstadoRequest request) {
+<b class="fc">&nbsp;        Curso curso = buscar(id);</b>
+<b class="fc">&nbsp;        String nuevo = validarEstado(request.getEstado());</b>
+<b class="fc">&nbsp;        String actual = curso.getEstado();</b>
+<b class="fc">&nbsp;        if (nuevo.equals(actual)) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;El curso ya está en estado &quot; + actual);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (!TRANSICIONES.getOrDefault(actual, Set.of()).contains(nuevo)) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;No se puede pasar un curso de &quot; + actual + &quot; a &quot; + nuevo</b>
+<b class="fc">&nbsp;                    + &quot;. Desde &quot; + actual + &quot; solo se permite: &quot; + String.join(&quot;, &quot;, new TreeSet&lt;&gt;(TRANSICIONES.get(actual))));</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (ACTIVO.equals(nuevo)) {</b>
+<b class="fc">&nbsp;            List&lt;String&gt; pendientes = pendientesParaPublicar(curso);</b>
+<b class="fc">&nbsp;            if (!pendientes.isEmpty()) {</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(&quot;El curso no se puede publicar todavía: &quot; + String.join(&quot;; &quot;, pendientes));</b>
+&nbsp;            }
+&nbsp;        }
+<b class="fc">&nbsp;        curso.setEstado(nuevo);</b>
+<b class="fc">&nbsp;        return aResponse(cursoRepository.save(curso));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── docentes ────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public CursoResponse agregarDocente(Integer id, AgregarDocenteCursoRequest request) {
+<b class="fc">&nbsp;        Curso curso = buscarEditable(id);</b>
+<b class="fc">&nbsp;        String rol = request.getRol().trim().toLowerCase();</b>
+<b class="fc">&nbsp;        if (&quot;titular&quot;.equals(rol)) {</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;El docente titular se asigna editando el curso; aquí usa colaborador o invitado&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (!ROLES_ADICIONALES.contains(rol)) {</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;Rol no válido. Usa: colaborador o invitado&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        PerfilDocente docente = buscarDocenteActivo(request.getIdDocente());</b>
+<b class="fc">&nbsp;        Optional&lt;CursoDocente&gt; existente = cursoDocenteRepository.findByCurso_IdAndDocente_Id(id, docente.getId());</b>
+<b class="fc">&nbsp;        if (existente.isPresent() &amp;&amp; &quot;activo&quot;.equals(existente.get().getEstado())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Ese docente ya está asignado a este curso&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        CursoDocente asignacion = existente.orElseGet(() -&gt; CursoDocente.builder().curso(curso).docente(docente).build());</b>
+<b class="fc">&nbsp;        asignacion.setRol(rol);</b>
+<b class="fc">&nbsp;        asignacion.setEstado(&quot;activo&quot;); // reactiva si había sido retirado antes</b>
+<b class="fc">&nbsp;        cursoDocenteRepository.save(asignacion);</b>
+<b class="fc">&nbsp;        return aResponse(curso);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public CursoResponse retirarDocente(Integer id, Integer idDocente) {
+<b class="fc">&nbsp;        Curso curso = buscarEditable(id);</b>
+<b class="fc">&nbsp;        PerfilDocente docente = perfilDocenteRepository.findByUsuario_Id(idDocente)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El docente no está asignado a este curso&quot;));</b>
+<b class="fc">&nbsp;        CursoDocente asignacion = cursoDocenteRepository.findByCurso_IdAndDocente_Id(id, docente.getId())</b>
+<b class="fc">&nbsp;                .filter(a -&gt; &quot;activo&quot;.equals(a.getEstado()))</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El docente no está asignado a este curso&quot;));</b>
+<b class="fc">&nbsp;        if (&quot;titular&quot;.equals(asignacion.getRol())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;No puedes retirar al docente titular; asigna otro titular editando el curso&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        asignacion.setEstado(&quot;inactivo&quot;); // se conserva el historial</b>
+<b class="fc">&nbsp;        cursoDocenteRepository.save(asignacion);</b>
+<b class="fc">&nbsp;        return aResponse(curso);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── horarios ────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public CursoResponse definirHorarios(Integer id, HorariosCursoRequest request) {
+<b class="fc">&nbsp;        Curso curso = buscarEditable(id);</b>
+<b class="fc">&nbsp;        List&lt;HorarioCurso&gt; nuevos = new ArrayList&lt;&gt;();</b>
+<b class="fc">&nbsp;        for (HorarioRequest h : request.getHorarios()) {</b>
+<b class="fc">&nbsp;            String dia = normalizar(h.getDia());</b>
+<b class="fc">&nbsp;            if (!DIAS.contains(dia)) {</b>
+<b class="fc">&nbsp;                throw new IllegalArgumentException(&quot;Día no válido: &quot; + h.getDia() + &quot;. Usa: lunes, martes, miércoles, jueves, viernes, sábado o domingo&quot;);</b>
+&nbsp;            }
+<b class="fc">&nbsp;            if (!h.getHoraFin().isAfter(h.getHoraInicio())) {</b>
+<b class="fc">&nbsp;                throw new IllegalArgumentException(&quot;En &quot; + dia + &quot; la hora de fin debe ser posterior a la de inicio&quot;);</b>
+&nbsp;            }
+<b class="fc">&nbsp;            for (HorarioCurso otro : nuevos) {</b>
+<b class="fc">&nbsp;                boolean cruza = otro.getDiaSemana().equals(dia)</b>
+<b class="pc">&nbsp;                        &amp;&amp; h.getHoraInicio().isBefore(otro.getHoraFin()) &amp;&amp; otro.getHoraInicio().isBefore(h.getHoraFin());</b>
+<b class="fc">&nbsp;                if (cruza) throw new IllegalArgumentException(&quot;Los horarios del &quot; + dia + &quot; se cruzan&quot;);</b>
+&nbsp;            }
+<b class="fc">&nbsp;            nuevos.add(HorarioCurso.builder().curso(curso).diaSemana(dia).horaInicio(h.getHoraInicio()).horaFin(h.getHoraFin()).build());</b>
+&nbsp;        }
+<b class="fc">&nbsp;        horarioRepository.deleteByCurso_Id(id);</b>
+<b class="fc">&nbsp;        horarioRepository.flush();</b>
+<b class="fc">&nbsp;        horarioRepository.saveAll(nuevos);</b>
+<b class="fc">&nbsp;        return aResponse(curso);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── instituciones ───────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public CursoResponse contratar(Integer id, ContratarCursoRequest request) {
+<b class="fc">&nbsp;        Curso curso = buscar(id);</b>
+<b class="fc">&nbsp;        if (ARCHIVADO.equals(curso.getEstado())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Un curso archivado no se puede contratar&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        Institucion institucion = institucionRepository.findById(request.getIdInstitucion())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La institución indicada no existe&quot;));</b>
+<b class="fc">&nbsp;        if (!&quot;activa&quot;.equals(institucion.getEstado())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;La institución no está activa; no puede contratar cursos&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (contratacionRepository.existsByCurso_IdAndInstitucion_Id(id, institucion.getId())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;La institución ya tiene contratado este curso&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        contratacionRepository.save(InstitucionCursoContratado.builder().curso(curso).institucion(institucion)</b>
+<b class="fc">&nbsp;                .codigoInscripcion(codigoInscripcionUnico()).build());</b>
+<b class="fc">&nbsp;        return aResponse(curso);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public CursoResponse quitarContratacion(Integer id, Integer idInstitucion) {
+<b class="fc">&nbsp;        Curso curso = buscar(id);</b>
+<b class="fc">&nbsp;        InstitucionCursoContratado contratacion = contratacionRepository.findByCurso_IdAndInstitucion_Id(id, idInstitucion)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La institución no tiene contratado este curso&quot;));</b>
+<b class="fc">&nbsp;        if (inscripcionRepository.existsByContratacion_IdAndEstadoIn(contratacion.getId(), ESTADOS_INSCRITO)) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;No se puede quitar la contratación: hay estudiantes inscritos con el código de este curso&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        contratacionRepository.delete(contratacion);</b>
+<b class="fc">&nbsp;        return aResponse(curso);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Fase 3: el Administrador genera un código nuevo (por ejemplo, si el anterior se filtró). */
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public CursoResponse regenerarCodigo(Integer id, Integer idInstitucion) {
+<b class="fc">&nbsp;        Curso curso = buscar(id);</b>
+<b class="fc">&nbsp;        InstitucionCursoContratado contratacion = contratacionRepository.findByCurso_IdAndInstitucion_Id(id, idInstitucion)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La institución no tiene contratado este curso&quot;));</b>
+<b class="fc">&nbsp;        contratacion.setCodigoInscripcion(codigoInscripcionUnico());</b>
+<b class="fc">&nbsp;        contratacionRepository.save(contratacion);</b>
+<b class="fc">&nbsp;        return aResponse(curso);</b>
+&nbsp;    }
+&nbsp;
+<b class="fc">&nbsp;    static final java.util.Set&lt;String&gt; ESTADOS_INSCRITO = java.util.Set.of(&quot;pendiente_pago&quot;, &quot;activa&quot;, &quot;completada&quot;);</b>
+&nbsp;
+&nbsp;    private String codigoInscripcionUnico() {
+<b class="fc">&nbsp;        java.security.SecureRandom aleatorio = new java.security.SecureRandom();</b>
+<b class="fc">&nbsp;        String alfabeto = co.biolearn.service.GeneradorCodigoAfiliacion.ALFABETO;</b>
+<b class="pc">&nbsp;        for (int intento = 0; intento &lt; 50; intento++) {</b>
+<b class="fc">&nbsp;            StringBuilder sb = new StringBuilder(8);</b>
+<b class="fc">&nbsp;            for (int i = 0; i &lt; 8; i++) sb.append(alfabeto.charAt(aleatorio.nextInt(alfabeto.length())));</b>
+<b class="pc">&nbsp;            if (!contratacionRepository.existsByCodigoInscripcion(sb.toString())) return sb.toString();</b>
+&nbsp;        }
+<b class="nc">&nbsp;        throw new IllegalStateException(&quot;No fue posible generar un código de inscripción único&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── catálogo público ────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;CursoCatalogoResponse&gt; catalogo(Integer idArea, Integer idGrado, String busqueda) {
+<b class="pc">&nbsp;        String q = busqueda != null ? normalizar(busqueda) : &quot;&quot;;</b>
+<b class="fc">&nbsp;        return cursoRepository.findByEstadoOrderByNombreAsc(ACTIVO).stream()</b>
+<b class="fc">&nbsp;                .filter(c -&gt; !Boolean.TRUE.equals(c.getSoloInstitucional()))      // los cursos solo para colegios no se ofrecen al público</b>
+<b class="pc">&nbsp;                .filter(c -&gt; idArea == null || c.getArea().getId().equals(idArea))</b>
+<b class="pc">&nbsp;                .filter(c -&gt; idGrado == null || c.getGrado().getId().equals(idGrado))</b>
+<b class="pc">&nbsp;                .filter(c -&gt; q.isEmpty() || normalizar(c.getNombre() + &quot; &quot; + Objects.toString(c.getDescripcion(), &quot;&quot;)).contains(q))</b>
+<b class="fc">&nbsp;                .map(this::aCatalogo)</b>
+<b class="fc">&nbsp;                .toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public CursoCatalogoResponse detalleCatalogo(Integer id) {
+<b class="fc">&nbsp;        Curso curso = cursoRepository.findById(id)</b>
+<b class="fc">&nbsp;                .filter(c -&gt; ACTIVO.equals(c.getEstado()) &amp;&amp; !Boolean.TRUE.equals(c.getSoloInstitucional()))</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El curso no existe o no está disponible&quot;));</b>
+<b class="nc">&nbsp;        return aCatalogo(curso);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── auxiliares ──────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    private Curso buscar(Integer id) {
+<b class="fc">&nbsp;        return cursoRepository.findById(id)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El curso indicado no existe&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Curso buscarEditable(Integer id) {
+<b class="fc">&nbsp;        Curso curso = buscar(id);</b>
+<b class="fc">&nbsp;        if (ARCHIVADO.equals(curso.getEstado())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;El curso está archivado; restáuralo a borrador para modificarlo&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return curso;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private AreaAcademica buscarArea(Integer id) {
+<b class="fc">&nbsp;        return areaRepository.findById(id)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El área académica indicada no existe&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Grado buscarGrado(Integer id) {
+<b class="fc">&nbsp;        return gradoRepository.findById(id)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El grado indicado no existe&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** idUsuario = id de usuario del docente; debe tener perfil docente y cuenta y perfil activos. */
+&nbsp;    private PerfilDocente buscarDocenteActivo(Integer idUsuario) {
+<b class="fc">&nbsp;        PerfilDocente docente = perfilDocenteRepository.findByUsuario_Id(idUsuario)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El docente indicado no existe&quot;));</b>
+<b class="pc">&nbsp;        if (docente.getUsuario().getEstado() != EstadoUsuario.activo || docente.getEstado() != EstadoPerfilAmplio.activo) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;El docente no está activo; solo se pueden asignar docentes con la cuenta activa&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return docente;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Mantiene curso_docente alineado con curso.id_docente_titular. */
+&nbsp;    private void sincronizarTitular(Curso curso, PerfilDocente anterior, PerfilDocente nuevo) {
+<b class="fc">&nbsp;        if (anterior != null) {</b>
+<b class="fc">&nbsp;            cursoDocenteRepository.findByCurso_IdAndDocente_Id(curso.getId(), anterior.getId()).ifPresent(a -&gt; {</b>
+<b class="fc">&nbsp;                a.setEstado(&quot;inactivo&quot;);</b>
+<b class="fc">&nbsp;                cursoDocenteRepository.save(a);</b>
+&nbsp;            });
+&nbsp;        }
+<b class="fc">&nbsp;        CursoDocente asignacion = cursoDocenteRepository.findByCurso_IdAndDocente_Id(curso.getId(), nuevo.getId())</b>
+<b class="fc">&nbsp;                .orElseGet(() -&gt; CursoDocente.builder().curso(curso).docente(nuevo).build());</b>
+<b class="fc">&nbsp;        asignacion.setRol(&quot;titular&quot;);</b>
+<b class="fc">&nbsp;        asignacion.setEstado(&quot;activo&quot;);</b>
+<b class="fc">&nbsp;        cursoDocenteRepository.save(asignacion);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Público para que el servicio de contenido (Fase 2) reutilice la misma regla. */
+&nbsp;    public List&lt;String&gt; pendientesParaPublicar(Curso curso) {
+<b class="fc">&nbsp;        List&lt;String&gt; faltan = new ArrayList&lt;&gt;();</b>
+<b class="fc">&nbsp;        PerfilDocente t = curso.getDocenteTitular();</b>
+<b class="fc">&nbsp;        if (t == null) faltan.add(&quot;asigna un docente titular&quot;);</b>
+<b class="pc">&nbsp;        else if (t.getUsuario().getEstado() != EstadoUsuario.activo || t.getEstado() != EstadoPerfilAmplio.activo)</b>
+<b class="fc">&nbsp;            faltan.add(&quot;el docente titular no está activo&quot;);</b>
+<b class="pc">&nbsp;        if (curso.getDescripcion() == null || curso.getDescripcion().isBlank()) faltan.add(&quot;agrega una descripción&quot;);</b>
+<b class="fc">&nbsp;        if (!&quot;activo&quot;.equals(curso.getArea().getEstado())) faltan.add(&quot;el área académica está inactiva&quot;);</b>
+<b class="pc">&nbsp;        if (!&quot;activo&quot;.equals(curso.getGrado().getEstado())) faltan.add(&quot;el grado está inactivo&quot;);</b>
+<b class="pc">&nbsp;        if (curso.getId() != null &amp;&amp; leccionRepository.countByCurso_IdAndEstado(curso.getId(), &quot;activa&quot;) == 0)</b>
+<b class="fc">&nbsp;            faltan.add(&quot;agrega al menos una lección activa&quot;); // Fase 2: el contenido lo construyen los docentes</b>
+<b class="fc">&nbsp;        return faltan;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private String validarEstado(String estado) {
+<b class="fc">&nbsp;        String e = estado.trim().toLowerCase();</b>
+<b class="fc">&nbsp;        if (!ESTADOS.contains(e)) {</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;Estado de curso no válido. Usa: borrador, activo, cerrado o archivado&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return e;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static String nombreDocente(PerfilDocente d) {
+<b class="fc">&nbsp;        return d == null ? &quot;&quot; : d.getUsuario().getNombre() + &quot; &quot; + d.getUsuario().getApellido();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** descripcion y objetivos son TEXT NOT NULL en la base: un campo vacío se guarda como &quot;&quot; y no como NULL. */
+&nbsp;    private static String texto(String valor) {
+<b class="fc">&nbsp;        return valor == null ? &quot;&quot; : valor.trim();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Muestra &quot;&quot; (o 0 en créditos) como &quot;sin dato&quot; en las respuestas. */
+&nbsp;    private static String sinVacio(String valor) {
+<b class="pc">&nbsp;        return valor == null || valor.isBlank() ? null : valor;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static Integer sinCero(Integer valor) {
+<b class="pc">&nbsp;        return valor == null || valor == 0 ? null : valor;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static String limpiar(String valor) {
+<b class="pc">&nbsp;        return valor == null || valor.isBlank() ? null : valor.trim();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static String normalizar(String texto) {
+<b class="fc">&nbsp;        return Normalizer.normalize(texto.trim().toLowerCase(), Normalizer.Form.NFD).replaceAll(&quot;\\p{M}&quot;, &quot;&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private List&lt;CursoResponse.Horario&gt; horarios(Integer idCurso) {
+<b class="fc">&nbsp;        return horarioRepository.findByCurso_Id(idCurso).stream()</b>
+<b class="fc">&nbsp;                .sorted(Comparator.comparingInt((HorarioCurso h) -&gt; DIAS.indexOf(h.getDiaSemana())).thenComparing(HorarioCurso::getHoraInicio))</b>
+<b class="fc">&nbsp;                .map(h -&gt; CursoResponse.Horario.builder().dia(h.getDiaSemana()).horaInicio(h.getHoraInicio()).horaFin(h.getHoraFin()).build())</b>
+<b class="fc">&nbsp;                .toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    CursoResponse aResponse(Curso c) {
+<b class="fc">&nbsp;        PerfilDocente t = c.getDocenteTitular();</b>
+<b class="fc">&nbsp;        List&lt;CursoResponse.DocenteCurso&gt; docentes = cursoDocenteRepository.findByCurso_IdOrderByAsignadoEnAsc(c.getId()).stream()</b>
+<b class="fc">&nbsp;                .filter(a -&gt; &quot;activo&quot;.equals(a.getEstado()))</b>
+<b class="fc">&nbsp;                .map(a -&gt; CursoResponse.DocenteCurso.builder()</b>
+<b class="nc">&nbsp;                        .idDocente(a.getDocente().getUsuario().getId())</b>
+<b class="nc">&nbsp;                        .nombre(nombreDocente(a.getDocente()))</b>
+<b class="nc">&nbsp;                        .correo(a.getDocente().getUsuario().getCorreo())</b>
+<b class="nc">&nbsp;                        .rol(a.getRol()).estado(a.getEstado()).build())</b>
+<b class="fc">&nbsp;                .toList();</b>
+<b class="fc">&nbsp;        List&lt;CursoResponse.InstitucionContratada&gt; instituciones = contratacionRepository.findByCurso_IdOrderByContratadoEnAsc(c.getId()).stream()</b>
+<b class="fc">&nbsp;                .map(x -&gt; CursoResponse.InstitucionContratada.builder()</b>
+<b class="nc">&nbsp;                        .idInstitucion(x.getInstitucion().getId()).nombre(x.getInstitucion().getNombre())</b>
+<b class="nc">&nbsp;                        .estado(x.getInstitucion().getEstado())</b>
+<b class="nc">&nbsp;                        .codigoInscripcion(x.getCodigoInscripcion())</b>
+<b class="nc">&nbsp;                        .inscritos(inscripcionRepository.countByContratacion_IdAndEstadoIn(x.getId(), ESTADOS_INSCRITO))</b>
+<b class="nc">&nbsp;                        .contratadoEn(x.getContratadoEn() != null ? x.getContratadoEn().toLocalDate() : null).build())</b>
+<b class="fc">&nbsp;                .toList();</b>
+<b class="fc">&nbsp;        return CursoResponse.builder()</b>
+<b class="fc">&nbsp;                .id(c.getId()).nombre(c.getNombre()).descripcion(sinVacio(c.getDescripcion())).objetivos(sinVacio(c.getObjetivos()))</b>
+<b class="fc">&nbsp;                .imagenPortada(c.getImagenPortada()).precio(c.getPrecio()).creditos(sinCero(c.getCreditos()))</b>
+<b class="fc">&nbsp;                .soloInstitucional(Boolean.TRUE.equals(c.getSoloInstitucional()))</b>
+<b class="fc">&nbsp;                .codigo(c.getCodigo()).color(c.getColor()).infoEstudiante(c.getInfoEstudiante())</b>
+<b class="fc">&nbsp;                .horasEstimadas(c.getHorasEstimadas()).estado(c.getEstado())</b>
+<b class="fc">&nbsp;                .mesesParaTerminar(c.getMesesParaTerminar()).mesesRepaso(c.getMesesRepaso())</b>
+<b class="fc">&nbsp;                .idArea(c.getArea().getId()).area(c.getArea().getNombre())</b>
+<b class="fc">&nbsp;                .idGrado(c.getGrado().getId()).grado(c.getGrado().getNombre())</b>
+<b class="fc">&nbsp;                .idDocenteTitular(t != null ? t.getUsuario().getId() : null)</b>
+<b class="fc">&nbsp;                .docenteTitular(t != null ? nombreDocente(t) : null)</b>
+<b class="fc">&nbsp;                .creadoPor(c.getAdminCreador() != null || t == null ? &quot;Administrador&quot; : &quot;Docente&quot;)</b>
+<b class="pc">&nbsp;                .fechaCreacion(c.getCreadoEn() != null ? c.getCreadoEn().toLocalDate() : null)</b>
+<b class="fc">&nbsp;                .docentes(docentes).horarios(horarios(c.getId())).instituciones(instituciones)</b>
+<b class="fc">&nbsp;                .pendientesParaPublicar(BORRADOR.equals(c.getEstado()) ? pendientesParaPublicar(c) : List.of())</b>
+<b class="fc">&nbsp;                .totalLecciones(leccionRepository.countByCurso_Id(c.getId()))</b>
+<b class="fc">&nbsp;                .leccionesActivas(leccionRepository.countByCurso_IdAndEstado(c.getId(), &quot;activa&quot;))</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private CursoCatalogoResponse aCatalogo(Curso c) {
+<b class="fc">&nbsp;        return CursoCatalogoResponse.builder()</b>
+<b class="fc">&nbsp;                .id(c.getId()).nombre(c.getNombre()).descripcion(sinVacio(c.getDescripcion())).objetivos(sinVacio(c.getObjetivos()))</b>
+<b class="fc">&nbsp;                .imagenPortada(c.getImagenPortada()).precio(c.getPrecio()).creditos(sinCero(c.getCreditos()))</b>
+<b class="fc">&nbsp;                .codigo(c.getCodigo()).color(c.getColor()).infoEstudiante(c.getInfoEstudiante())</b>
+<b class="fc">&nbsp;                .horasEstimadas(c.getHorasEstimadas()).area(c.getArea().getNombre()).grado(c.getGrado().getNombre())</b>
+<b class="pc">&nbsp;                .docenteTitular(nombreDocente(c.getDocenteTitular()).isBlank() ? null : nombreDocente(c.getDocenteTitular()))</b>
+<b class="fc">&nbsp;                .horarios(horarios(c.getId()))</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

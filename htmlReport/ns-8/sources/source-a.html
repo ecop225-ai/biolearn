@@ -1,0 +1,96 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ReembolsoService</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service</a>
+</div>
+
+<h1>Coverage Summary for Class: ReembolsoService (co.biolearn.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">ReembolsoService</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.model.Usuario;
+&nbsp;
+&nbsp;import java.time.LocalDate;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/** Pagos, Fase 2: reembolsos con nota crédito. */
+&nbsp;public interface ReembolsoService {
+&nbsp;
+&nbsp;    // estudiante
+&nbsp;    OpcionesReembolsoResponse opciones(Integer idPago, Usuario estudiante);
+&nbsp;    ReembolsoResponse solicitar(SolicitudReembolsoRequest request, Usuario estudiante);
+&nbsp;    List&lt;ReembolsoResponse&gt; misReembolsos(Usuario estudiante);
+&nbsp;    ReembolsoResponse cancelar(Integer idReembolso, Usuario estudiante);
+&nbsp;    NotaCreditoResponse miNotaCredito(Integer idNota, Usuario estudiante);
+&nbsp;
+&nbsp;    // contador
+&nbsp;    List&lt;ReembolsoResponse&gt; reembolsos(String estado, String busqueda, LocalDate desde, LocalDate hasta, Usuario contador);
+&nbsp;    ReembolsoResponse reembolso(Integer idReembolso, Usuario contador);
+&nbsp;    ReembolsoResponse aprobar(Integer idReembolso, Usuario contador);
+&nbsp;    ReembolsoResponse rechazar(Integer idReembolso, RechazoPagoRequest request, Usuario contador);
+&nbsp;    ReembolsoResponse registrarDevolucion(Integer idReembolso, DevolucionRequest request, Usuario contador);
+&nbsp;    List&lt;NotaCreditoResponse&gt; notasCredito(String busqueda, LocalDate desde, LocalDate hasta);
+&nbsp;    NotaCreditoResponse notaCredito(Integer idNota);
+&nbsp;    NotaCreditoResponse enviarNotaCredito(Integer idNota, Usuario contador);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

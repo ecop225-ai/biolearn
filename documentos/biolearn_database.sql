@@ -41,7 +41,7 @@ CREATE TABLE usuario (
 -- tabla area_academica
 -- ────────────────────────────────────────────────────────────────
 CREATE TABLE area_academica (
-    id_area             TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_area             SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
     nombre              VARCHAR(100)    NOT NULL,              -- 'Biología', 'Ciencias Naturales' ...
     descripcion         TEXT            NULL,
     estado              ENUM('activo','inactivo') NOT NULL DEFAULT 'activo',
@@ -56,7 +56,7 @@ CREATE TABLE area_academica (
 -- tabla grado
 -- ────────────────────────────────────────────────────────────────
 CREATE TABLE grado (
-    id_grado            TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_grado            SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
     nombre              VARCHAR(60)     NOT NULL,              -- 'Grado 6°', 'Grado 7°' ...
     nivel               ENUM('primaria','secundaria','media') NOT NULL,
     orden               TINYINT UNSIGNED NOT NULL,             -- orden en el selector
@@ -232,8 +232,8 @@ CREATE TABLE perfil_estudiante (
     id_estudiante       INT UNSIGNED    NOT NULL AUTO_INCREMENT,
     id_usuario          INT UNSIGNED    NOT NULL,
     id_institucion      INT UNSIGNED    NULL,
-    id_grado            TINYINT UNSIGNED NOT NULL,
-    id_area             TINYINT UNSIGNED NOT NULL,
+    id_grado            SMALLINT UNSIGNED NOT NULL,
+    id_area             SMALLINT UNSIGNED NOT NULL,
     estado              ENUM('activo','inactivo','egresado') NOT NULL DEFAULT 'activo',
     fecha_ingreso       DATE            NULL,
     actualizado_en      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -280,7 +280,7 @@ CREATE TABLE supervisor_institucion (
 CREATE TABLE historial_grado (
     id_historial_grado  INT UNSIGNED    NOT NULL AUTO_INCREMENT,
     id_estudiante       INT UNSIGNED    NOT NULL,
-    id_grado            TINYINT UNSIGNED NOT NULL,
+    id_grado            SMALLINT UNSIGNED NOT NULL,
     id_institucion      INT UNSIGNED    NULL,
     fecha_inicio        DATE            NOT NULL,
     fecha_fin           DATE            NULL,
@@ -302,8 +302,8 @@ CREATE TABLE historial_grado (
 -- ────────────────────────────────────────────────────────────────
 CREATE TABLE curso (
     id_curso            INT UNSIGNED    NOT NULL AUTO_INCREMENT,
-    id_grado            TINYINT UNSIGNED NOT NULL,
-    id_area             TINYINT UNSIGNED NOT NULL,
+    id_grado            SMALLINT UNSIGNED NOT NULL,
+    id_area             SMALLINT UNSIGNED NOT NULL,
     id_admin_creador    INT UNSIGNED    NULL,                  -- admin que lo crea (NULL si lo crea el docente)
     id_docente_titular  INT UNSIGNED    NULL,                  -- docente titular (NULL si lo crea el admin sin docente)
     nombre              VARCHAR(150)    NOT NULL,

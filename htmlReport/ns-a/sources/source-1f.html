@@ -1,0 +1,135 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > LeccionResponse</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: LeccionResponse (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">LeccionResponse$Material</td>
+  </tr>
+  <tr>
+    <td class="name">LeccionResponse$RecursoItem</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/** Lección con sus materiales y recursos (en el listado, materiales viene vacío y solo se informan los conteos). */
+&nbsp;@Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;public class LeccionResponse {
+&nbsp;    private Integer id;
+&nbsp;    private Integer idCurso;
+&nbsp;    private String curso;
+&nbsp;    private String nombre;
+&nbsp;    private String descripcion;
+&nbsp;    private String tipo;
+&nbsp;    private String estado;
+&nbsp;    private Integer orden;
+&nbsp;    private String imagenPortada;
+&nbsp;    private Integer idPrerequisito;
+&nbsp;    private String prerequisito;
+&nbsp;    private long totalMateriales;
+&nbsp;    private long materialesActivos;
+&nbsp;    private List&lt;Material&gt; materiales;
+&nbsp;
+&nbsp;    @Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;    public static class Material {
+&nbsp;        private Integer id;
+&nbsp;        private String nombre;
+&nbsp;        private String tipo;
+&nbsp;        private String descripcion;
+&nbsp;        private Integer orden;
+&nbsp;        private String estado;
+&nbsp;        private String creadoPor;
+&nbsp;        /** Datos propios del tipo de material (Fase 2, diseño original del prototipo). */
+&nbsp;        private String contenido;
+&nbsp;        private String colorFondo;
+&nbsp;        private String guia;
+&nbsp;        private String url;
+&nbsp;        private String proveedor;
+&nbsp;        private Integer duracionMin;
+&nbsp;        private String autores;
+&nbsp;        private String revista;
+&nbsp;        private String doi;
+&nbsp;        private List&lt;RecursoItem&gt; recursos;
+&nbsp;    }
+&nbsp;
+&nbsp;    @Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;    public static class RecursoItem {
+&nbsp;        private Integer id;
+&nbsp;        private String nombre;
+&nbsp;        private String descripcion;
+&nbsp;        private String url;
+&nbsp;        private String tipoRecurso;
+&nbsp;        private Integer duracionMin;
+&nbsp;        private String nivelAcademico;
+&nbsp;        /** primario (recurso principal del material) o complementario (recurso de apoyo). */
+&nbsp;        private String tipoContenido;
+&nbsp;        private Integer orden;
+&nbsp;        private String estado;
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,193 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ReembolsoController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: ReembolsoController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ReembolsoController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/8)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/8)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.security.CustomUserDetails;
+&nbsp;import co.biolearn.service.ReembolsoService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.format.annotation.DateTimeFormat;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.security.core.annotation.AuthenticationPrincipal;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.time.LocalDate;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Reembolsos y notas crédito para el contador (Módulo de Pagos, Fase 2). Consultan todos los contadores;
+&nbsp; * aprueban, rechazan, registran la devolución y reenvían solo el administrador financiero y el auxiliar.
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;@PreAuthorize(&quot;hasRole(&#39;CONTADOR&#39;)&quot;)
+&nbsp;@Tag(name = &quot;Reembolsos y notas crédito (contador)&quot;, description = &quot;Revisión de solicitudes de reembolso, devoluciones y notas crédito&quot;)
+&nbsp;public class ReembolsoController {
+&nbsp;
+&nbsp;    private final ReembolsoService servicio;
+&nbsp;
+&nbsp;    @GetMapping(&quot;/reembolsos&quot;)
+&nbsp;    @Operation(summary = &quot;Solicitudes con filtros: estado (solicitado, aprobado, devuelto, rechazado, cancelado), búsqueda y fechas (AAAA-MM-DD)&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;ReembolsoResponse&gt;&gt; reembolsos(@RequestParam(required = false) String estado,
+&nbsp;                                                              @RequestParam(required = false) String busqueda,
+&nbsp;                                                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+&nbsp;                                                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+&nbsp;                                                              @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.reembolsos(estado, busqueda, desde, hasta, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/reembolsos/{id}&quot;)
+&nbsp;    @Operation(summary = &quot;Detalle de una solicitud (el auditor ve la cuenta enmascarada)&quot;)
+&nbsp;    public ResponseEntity&lt;ReembolsoResponse&gt; reembolso(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.reembolso(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/reembolsos/{id}/aprobacion&quot;)
+&nbsp;    @Operation(summary = &quot;Aprobar: cursos retirados, nota crédito y devolución automática si fue con tarjeta o Nequi&quot;)
+&nbsp;    public ResponseEntity&lt;ReembolsoResponse&gt; aprobar(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.aprobar(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/reembolsos/{id}/rechazo&quot;)
+&nbsp;    @Operation(summary = &quot;Rechazar con un motivo (el estudiante lo ve y recupera el acceso a sus cursos)&quot;)
+&nbsp;    public ResponseEntity&lt;ReembolsoResponse&gt; rechazar(@PathVariable Integer id, @Valid @RequestBody RechazoPagoRequest request,
+&nbsp;                                                      @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.rechazar(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/reembolsos/{id}/devolucion&quot;)
+&nbsp;    @Operation(summary = &quot;Registrar la devolución hecha a la cuenta bancaria o al Nequi del estudiante (referencia y comprobante opcional)&quot;)
+&nbsp;    public ResponseEntity&lt;ReembolsoResponse&gt; devolucion(@PathVariable Integer id, @Valid @RequestBody DevolucionRequest request,
+&nbsp;                                                        @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.registrarDevolucion(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/notas-credito&quot;)
+&nbsp;    @Operation(summary = &quot;Notas crédito con búsqueda (número, factura, estudiante o curso) y fechas&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;NotaCreditoResponse&gt;&gt; notas(@RequestParam(required = false) String busqueda,
+&nbsp;                                                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+&nbsp;                                                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.notasCredito(busqueda, desde, hasta));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/notas-credito/{id}&quot;)
+&nbsp;    @Operation(summary = &quot;Detalle de una nota crédito&quot;)
+&nbsp;    public ResponseEntity&lt;NotaCreditoResponse&gt; nota(@PathVariable Integer id) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.notaCredito(id));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/notas-credito/{id}/correo&quot;)
+&nbsp;    @Operation(summary = &quot;Reenviar la nota crédito al correo del estudiante&quot;)
+&nbsp;    public ResponseEntity&lt;NotaCreditoResponse&gt; reenviar(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.enviarNotaCredito(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

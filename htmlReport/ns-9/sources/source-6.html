@@ -1,0 +1,325 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > CatalogoServiceImpl</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service.impl</a>
+</div>
+
+<h1>Coverage Summary for Class: CatalogoServiceImpl (co.biolearn.service.impl)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">CatalogoServiceImpl</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    94,4%
+  </span>
+  <span class="absValue">
+    (17/18)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    58,9%
+  </span>
+  <span class="absValue">
+    (33/56)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    83,1%
+  </span>
+  <span class="absValue">
+    (69/83)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service.impl;
+&nbsp;
+&nbsp;import co.biolearn.dto.AreaRequest;
+&nbsp;import co.biolearn.dto.AreaResponse;
+&nbsp;import co.biolearn.dto.CambiarEstadoRequest;
+&nbsp;import co.biolearn.dto.GradoRequest;
+&nbsp;import co.biolearn.dto.GradoResponse;
+&nbsp;import co.biolearn.exception.RecursoNoEncontradoException;
+&nbsp;import co.biolearn.exception.SolicitudInvalidaException;
+&nbsp;import co.biolearn.model.AreaAcademica;
+&nbsp;import co.biolearn.model.Grado;
+&nbsp;import co.biolearn.repository.AreaAcademicaRepository;
+&nbsp;import co.biolearn.repository.GradoRepository;
+&nbsp;import co.biolearn.repository.PerfilEstudianteRepository;
+&nbsp;import co.biolearn.service.CatalogoService;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;import org.springframework.transaction.annotation.Transactional;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Set;
+&nbsp;
+&nbsp;/**
+&nbsp; * Catálogos de grados y áreas académicas. No existe borrado: los usan los perfiles de estudiante
+&nbsp; * (y más adelante los cursos), así que &quot;eliminar&quot; se modela como pasar el registro a &#39;inactivo&#39;.
+&nbsp; * Un registro inactivo deja de ofrecerse en el registro de estudiantes, pero los perfiles que ya
+&nbsp; * lo tienen asignado lo conservan.
+&nbsp; */
+&nbsp;@Service
+&nbsp;@RequiredArgsConstructor
+&nbsp;public class CatalogoServiceImpl implements CatalogoService {
+&nbsp;
+<b class="fc">&nbsp;    private static final Set&lt;String&gt; NIVELES = Set.of(&quot;primaria&quot;, &quot;secundaria&quot;, &quot;media&quot;);</b>
+<b class="fc">&nbsp;    private static final Set&lt;String&gt; ESTADOS = Set.of(&quot;activo&quot;, &quot;inactivo&quot;);</b>
+&nbsp;
+&nbsp;    private final GradoRepository gradoRepository;
+&nbsp;    private final AreaAcademicaRepository areaRepository;
+&nbsp;    private final PerfilEstudianteRepository perfilEstudianteRepository;
+&nbsp;
+&nbsp;    // ── Grados ──────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;GradoResponse&gt; listarGrados(boolean soloActivos) {
+<b class="fc">&nbsp;        List&lt;Grado&gt; grados = soloActivos ? gradoRepository.findByEstadoOrderByOrdenAsc(&quot;activo&quot;)</b>
+<b class="fc">&nbsp;                                         : gradoRepository.findAllByOrderByOrdenAsc();</b>
+<b class="fc">&nbsp;        return grados.stream().map(this::aResponse).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public GradoResponse obtenerGrado(Integer id) {
+<b class="fc">&nbsp;        return aResponse(buscarGrado(id));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public GradoResponse crearGrado(GradoRequest request) {
+<b class="pc">&nbsp;        if (request.getNombre() == null || request.getNombre().isBlank()) {</b>
+<b class="nc">&nbsp;            throw new IllegalArgumentException(&quot;El nombre del grado es obligatorio&quot;);</b>
+&nbsp;        }
+<b class="pc">&nbsp;        if (request.getNivel() == null || request.getNivel().isBlank()) {</b>
+<b class="nc">&nbsp;            throw new IllegalArgumentException(&quot;El nivel del grado es obligatorio. Usa: primaria, secundaria o media&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (request.getOrden() == null) {</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;El orden del grado es obligatorio&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        String nombre = request.getNombre().trim();</b>
+<b class="fc">&nbsp;        if (gradoRepository.existsByNombreIgnoreCase(nombre)) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Ya existe un grado con ese nombre&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        Grado grado = Grado.builder()</b>
+<b class="fc">&nbsp;                .nombre(nombre)</b>
+<b class="fc">&nbsp;                .nivel(validarNivel(request.getNivel()))</b>
+<b class="fc">&nbsp;                .orden(request.getOrden())</b>
+<b class="fc">&nbsp;                .descripcion(limpiar(request.getDescripcion()))</b>
+<b class="fc">&nbsp;                .estado(&quot;activo&quot;)</b>
+<b class="fc">&nbsp;                .build();</b>
+<b class="fc">&nbsp;        return aResponse(gradoRepository.save(grado));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public GradoResponse actualizarGrado(Integer id, GradoRequest request) {
+<b class="fc">&nbsp;        Grado grado = buscarGrado(id);</b>
+<b class="pc">&nbsp;        if (request.getNombre() != null &amp;&amp; !request.getNombre().isBlank()) {</b>
+<b class="fc">&nbsp;            String nombre = request.getNombre().trim();</b>
+<b class="pc">&nbsp;            if (gradoRepository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(&quot;Ya existe otro grado con ese nombre&quot;);</b>
+&nbsp;            }
+<b class="nc">&nbsp;            grado.setNombre(nombre);</b>
+&nbsp;        }
+<b class="pc">&nbsp;        if (request.getNivel() != null &amp;&amp; !request.getNivel().isBlank()) grado.setNivel(validarNivel(request.getNivel()));</b>
+<b class="pc">&nbsp;        if (request.getOrden() != null) grado.setOrden(request.getOrden());</b>
+<b class="pc">&nbsp;        if (request.getDescripcion() != null) grado.setDescripcion(limpiar(request.getDescripcion()));</b>
+<b class="fc">&nbsp;        return aResponse(gradoRepository.save(grado));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public GradoResponse cambiarEstadoGrado(Integer id, CambiarEstadoRequest request) {
+<b class="fc">&nbsp;        Grado grado = buscarGrado(id);</b>
+<b class="fc">&nbsp;        grado.setEstado(validarEstado(request.getEstado()));</b>
+<b class="fc">&nbsp;        return aResponse(gradoRepository.save(grado));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── Áreas académicas ────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;AreaResponse&gt; listarAreas(boolean soloActivos) {
+<b class="nc">&nbsp;        List&lt;AreaAcademica&gt; areas = soloActivos ? areaRepository.findByEstadoOrderByNombreAsc(&quot;activo&quot;)</b>
+<b class="nc">&nbsp;                                                : areaRepository.findAllByOrderByNombreAsc();</b>
+<b class="nc">&nbsp;        return areas.stream().map(this::aResponse).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public AreaResponse obtenerArea(Integer id) {
+<b class="fc">&nbsp;        return aResponse(buscarArea(id));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public AreaResponse crearArea(AreaRequest request) {
+<b class="pc">&nbsp;        if (request.getNombre() == null || request.getNombre().isBlank()) {</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;El nombre del área es obligatorio&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        String nombre = request.getNombre().trim();</b>
+<b class="fc">&nbsp;        if (areaRepository.existsByNombreIgnoreCase(nombre)) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Ya existe un área académica con ese nombre&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        AreaAcademica area = AreaAcademica.builder()</b>
+<b class="fc">&nbsp;                .nombre(nombre)</b>
+<b class="fc">&nbsp;                .descripcion(limpiar(request.getDescripcion()))</b>
+<b class="fc">&nbsp;                .estado(&quot;activo&quot;)</b>
+<b class="fc">&nbsp;                .build();</b>
+<b class="fc">&nbsp;        return aResponse(areaRepository.save(area));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public AreaResponse actualizarArea(Integer id, AreaRequest request) {
+<b class="fc">&nbsp;        AreaAcademica area = buscarArea(id);</b>
+<b class="nc">&nbsp;        if (request.getNombre() != null &amp;&amp; !request.getNombre().isBlank()) {</b>
+<b class="nc">&nbsp;            String nombre = request.getNombre().trim();</b>
+<b class="nc">&nbsp;            if (areaRepository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {</b>
+<b class="nc">&nbsp;                throw new SolicitudInvalidaException(&quot;Ya existe otra área académica con ese nombre&quot;);</b>
+&nbsp;            }
+<b class="nc">&nbsp;            area.setNombre(nombre);</b>
+&nbsp;        }
+<b class="nc">&nbsp;        if (request.getDescripcion() != null) area.setDescripcion(limpiar(request.getDescripcion()));</b>
+<b class="nc">&nbsp;        return aResponse(areaRepository.save(area));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public AreaResponse cambiarEstadoArea(Integer id, CambiarEstadoRequest request) {
+<b class="fc">&nbsp;        AreaAcademica area = buscarArea(id);</b>
+<b class="fc">&nbsp;        area.setEstado(validarEstado(request.getEstado()));</b>
+<b class="nc">&nbsp;        return aResponse(areaRepository.save(area));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── auxiliares ──────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    private Grado buscarGrado(Integer id) {
+<b class="fc">&nbsp;        return gradoRepository.findById(id)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El grado indicado no existe&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private AreaAcademica buscarArea(Integer id) {
+<b class="fc">&nbsp;        return areaRepository.findById(id)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El área académica indicada no existe&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static String validarNivel(String nivel) {
+<b class="fc">&nbsp;        String n = nivel.trim().toLowerCase();</b>
+<b class="fc">&nbsp;        if (!NIVELES.contains(n)) {</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;Nivel no válido. Usa: primaria, secundaria o media&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return n;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static String validarEstado(String estado) {
+<b class="fc">&nbsp;        String e = estado.trim().toLowerCase();</b>
+<b class="fc">&nbsp;        if (!ESTADOS.contains(e)) {</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;Estado no válido. Usa: activo o inactivo&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return e;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static String limpiar(String valor) {
+<b class="pc">&nbsp;        return valor == null || valor.isBlank() ? null : valor.trim();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private GradoResponse aResponse(Grado g) {
+<b class="fc">&nbsp;        return GradoResponse.builder().id(g.getId()).nombre(g.getNombre()).nivel(g.getNivel())</b>
+<b class="fc">&nbsp;                .orden(g.getOrden()).descripcion(g.getDescripcion()).estado(g.getEstado())</b>
+<b class="fc">&nbsp;                .estudiantesAsociados(g.getId() != null ? perfilEstudianteRepository.countByGrado_Id(g.getId()) : 0)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private AreaResponse aResponse(AreaAcademica a) {
+<b class="fc">&nbsp;        return AreaResponse.builder().id(a.getId()).nombre(a.getNombre())</b>
+<b class="fc">&nbsp;                .descripcion(a.getDescripcion()).estado(a.getEstado())</b>
+<b class="fc">&nbsp;                .estudiantesAsociados(a.getId() != null ? perfilEstudianteRepository.countByArea_Id(a.getId()) : 0)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

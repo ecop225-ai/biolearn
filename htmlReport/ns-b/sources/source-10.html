@@ -1,0 +1,107 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > InstitucionRepository</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.repository</a>
+</div>
+
+<h1>Coverage Summary for Class: InstitucionRepository (co.biolearn.repository)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">InstitucionRepository$MockitoMock$kAPGzmx7</td>
+  </tr>
+  <tr>
+    <td class="name">InstitucionRepository$MockitoMock$kAPGzmx7$auxiliary$2AZ6hTuD</td>
+  </tr>
+  <tr>
+    <td class="name">InstitucionRepository$MockitoMock$kAPGzmx7$auxiliary$o8vrPke3</td>
+  </tr>
+  <tr>
+    <td class="name">InstitucionRepository$MockitoMock$SbSfu4PQ</td>
+  </tr>
+  <tr>
+    <td class="name">InstitucionRepository$MockitoMock$SbSfu4PQ$auxiliary$MdYZyYYe</td>
+  </tr>
+  <tr>
+    <td class="name">InstitucionRepository$MockitoMock$SbSfu4PQ$auxiliary$z7y36Atu</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.repository;
+&nbsp;
+&nbsp;import co.biolearn.model.Institucion;
+&nbsp;import org.springframework.data.jpa.repository.JpaRepository;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;public interface InstitucionRepository extends JpaRepository&lt;Institucion, Integer&gt; {
+&nbsp;    Optional&lt;Institucion&gt; findByCodigoAfiliacionIgnoreCase(String codigoAfiliacion);
+&nbsp;
+&nbsp;    boolean existsByCodigoAfiliacion(String codigoAfiliacion);
+&nbsp;
+&nbsp;    boolean existsByNit(String nit);
+&nbsp;
+&nbsp;    boolean existsByNitAndIdNot(String nit, Integer id);
+&nbsp;
+&nbsp;    List&lt;Institucion&gt; findAllByOrderByNombreAsc();
+&nbsp;
+&nbsp;    List&lt;Institucion&gt; findByEstadoOrderByNombreAsc(String estado);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,88 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > AfiliacionEstudianteService</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service</a>
+</div>
+
+<h1>Coverage Summary for Class: AfiliacionEstudianteService (co.biolearn.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">AfiliacionEstudianteService</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service;
+&nbsp;
+&nbsp;import co.biolearn.dto.PerfilEstudianteResponse;
+&nbsp;import co.biolearn.dto.UnirseInstitucionRequest;
+&nbsp;import co.biolearn.model.Usuario;
+&nbsp;
+&nbsp;/**
+&nbsp; * Institución del estudiante: unirse, cambiar o salir desde Mi perfil, y el cambio que hace el Administrador.
+&nbsp; * El estudiante conserva siempre sus cursos, su progreso, sus pagos y sus certificados.
+&nbsp; */
+&nbsp;public interface AfiliacionEstudianteService {
+&nbsp;    /** Unirse a un colegio o cambiar al de ese código (el código prueba que el nuevo colegio lo autoriza). */
+&nbsp;    PerfilEstudianteResponse unirse(UnirseInstitucionRequest request, Usuario usuario);
+&nbsp;
+&nbsp;    /** Salir del colegio y quedar como estudiante independiente. */
+&nbsp;    PerfilEstudianteResponse salir(Usuario usuario);
+&nbsp;
+&nbsp;    /** El Administrador asigna, cambia o quita (idInstitucion null) la institución de un estudiante. */
+&nbsp;    PerfilEstudianteResponse asignarPorAdministrador(Integer idUsuario, Integer idInstitucion, Usuario administrador);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

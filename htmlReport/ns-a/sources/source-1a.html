@@ -1,0 +1,96 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > RecursoRequest</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: RecursoRequest (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">RecursoRequest</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import jakarta.validation.constraints.*;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;/** Crear o editar un recurso. Al crear, nombre, url y tipoRecurso son obligatorios (se valida en el servicio). */
+&nbsp;@Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;public class RecursoRequest {
+&nbsp;
+&nbsp;    @Size(max = 200, message = &quot;El nombre no puede superar 200 caracteres&quot;)
+&nbsp;    private String nombre;
+&nbsp;
+&nbsp;    private String descripcion;
+&nbsp;
+&nbsp;    /** Video: URL de YouTube. Otros: URL http(s) o la URL de un archivo subido (/api/archivos/…). */
+&nbsp;    @Size(max = 1000, message = &quot;La URL no puede superar 1000 caracteres&quot;)
+&nbsp;    private String url;
+&nbsp;
+&nbsp;    /** video, documento, imagen, audio, enlace o interactivo. */
+&nbsp;    private String tipoRecurso;
+&nbsp;
+&nbsp;    @Min(value = 1, message = &quot;La duración debe ser mayor que 0 minutos&quot;)
+&nbsp;    @Max(value = 1000, message = &quot;La duración no puede superar 1000 minutos&quot;)
+&nbsp;    private Integer duracionMin;
+&nbsp;
+&nbsp;    /** basico, intermedio o avanzado (opcional). */
+&nbsp;    private String nivelAcademico;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

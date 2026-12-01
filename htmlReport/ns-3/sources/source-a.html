@@ -1,0 +1,219 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > EstudianteController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: EstudianteController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">EstudianteController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/14)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/14)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.security.CustomUserDetails;
+&nbsp;import co.biolearn.service.AfiliacionEstudianteService;
+&nbsp;import co.biolearn.service.InscripcionService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.security.core.annotation.AuthenticationPrincipal;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/** Portal del estudiante (Fase 3): catálogo, inscripción con o sin código, sus cursos, lecciones y progreso. */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api/estudiante&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;@PreAuthorize(&quot;hasRole(&#39;ESTUDIANTE&#39;)&quot;)
+&nbsp;@Tag(name = &quot;Estudiante: cursos y aprendizaje&quot;, description = &quot;Catálogo, inscripciones, lecciones y progreso del estudiante&quot;)
+&nbsp;public class EstudianteController {
+&nbsp;
+&nbsp;    private final InscripcionService servicio;
+&nbsp;    private final AfiliacionEstudianteService afiliacion;
+&nbsp;
+&nbsp;    @GetMapping(&quot;/perfil&quot;)
+&nbsp;    @Operation(summary = &quot;Mis datos: institución, grado y área&quot;)
+&nbsp;    public ResponseEntity&lt;PerfilEstudianteResponse&gt; perfil(@AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.perfil(u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PutMapping(&quot;/perfil/institucion&quot;)
+&nbsp;    @Operation(summary = &quot;Unirme a mi colegio o cambiar de colegio con el código de afiliación del colegio (conserva cursos, pagos y certificados)&quot;)
+&nbsp;    public ResponseEntity&lt;PerfilEstudianteResponse&gt; unirse(@Valid @RequestBody UnirseInstitucionRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(afiliacion.unirse(request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @DeleteMapping(&quot;/perfil/institucion&quot;)
+&nbsp;    @Operation(summary = &quot;Salir de mi colegio y quedar como estudiante independiente (conserva cursos, pagos y certificados)&quot;)
+&nbsp;    public ResponseEntity&lt;PerfilEstudianteResponse&gt; salir(@AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(afiliacion.salir(u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/catalogo&quot;)
+&nbsp;    @Operation(summary = &quot;Cursos activos con mi estado de inscripción y la marca «de mi colegio»&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;CursoEstudianteResponse&gt;&gt; catalogo(@RequestParam(required = false) String busqueda, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.catalogo(u.getUsuario(), busqueda));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/catalogo/{idCurso}&quot;)
+&nbsp;    @Operation(summary = &quot;Detalle de un curso: información para el estudiante y títulos de sus lecciones&quot;)
+&nbsp;    public ResponseEntity&lt;CursoEstudianteResponse&gt; detalle(@PathVariable Integer idCurso, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.detalle(idCurso, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/codigos/{codigo}&quot;)
+&nbsp;    @Operation(summary = &quot;Busca el curso de un código de inscripción (solo para estudiantes de esa institución)&quot;)
+&nbsp;    public ResponseEntity&lt;CursoEstudianteResponse&gt; porCodigo(@PathVariable String codigo, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.buscarPorCodigo(codigo, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/inscripciones&quot;)
+&nbsp;    @Operation(summary = &quot;Inscribirse: un curso gratuito queda activo; uno con precio, pendiente de pago&quot;)
+&nbsp;    public ResponseEntity&lt;InscripcionResponse&gt; inscribirse(@Valid @RequestBody InscripcionRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED).body(servicio.inscribirse(request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/inscripciones&quot;)
+&nbsp;    @Operation(summary = &quot;Mis inscripciones con su avance&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;InscripcionResponse&gt;&gt; mias(@AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.misInscripciones(u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/inscripciones/{id}/retiro&quot;)
+&nbsp;    @Operation(summary = &quot;Retirarse de un curso (se conserva el progreso si vuelve a inscribirse)&quot;)
+&nbsp;    public ResponseEntity&lt;InscripcionResponse&gt; retirarse(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.retirarse(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/inscripciones/{id}/renovacion&quot;)
+&nbsp;    @Operation(summary = &quot;Renovar un curso cuyo plazo venció (con precio queda pendiente de pago; gratuito se activa con un plazo nuevo)&quot;)
+&nbsp;    public ResponseEntity&lt;InscripcionResponse&gt; renovar(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.renovar(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/cursos/{idCurso}/lecciones&quot;)
+&nbsp;    @Operation(summary = &quot;Lecciones activas del curso con mi progreso y si están bloqueadas&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;LeccionEstudianteResponse&gt;&gt; lecciones(@PathVariable Integer idCurso, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.lecciones(idCurso, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/lecciones/{id}&quot;)
+&nbsp;    @Operation(summary = &quot;Contenido de la lección (materiales y recursos activos); la primera vez queda en progreso&quot;)
+&nbsp;    public ResponseEntity&lt;LeccionEstudianteResponse&gt; leccion(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.leccion(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/materiales/{id}/apertura&quot;)
+&nbsp;    @Operation(summary = &quot;Registra que el estudiante abrió el material y devuelve su tiempo mínimo de revisión&quot;)
+&nbsp;    public ResponseEntity&lt;AperturaMaterialResponse&gt; apertura(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.registrarApertura(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PutMapping(&quot;/materiales/{id}/visto&quot;)
+&nbsp;    @Operation(summary = &quot;Marca el material como visto (exige la apertura y su tiempo mínimo) y recalcula el avance&quot;)
+&nbsp;    public ResponseEntity&lt;LeccionEstudianteResponse&gt; marcar(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.marcarVisto(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,207 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > SupervisorInstitucion</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.model</a>
+</div>
+
+<h1>Coverage Summary for Class: SupervisorInstitucion (co.biolearn.model)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">SupervisorInstitucion</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/2)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/4)
+  </span>
+</td>
+</tr>
+  <tr>
+    <td class="name">SupervisorInstitucion$HibernateInstantiator$4EZFO0lB</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucion$HibernateInstantiator$75xChcuS</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucion$HibernateInstantiator$bkhA01Cx</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucion$HibernateInstantiator$lbhreNay</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucion$HibernateInstantiator$yKEk7Yid</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucion$HibernateProxy$cFJgXJSR</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucion$HibernateProxy$fN65GhNJ</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucion$HibernateProxy$Obkh8NEn</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucion$HibernateProxy$tUsK7IQR</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucion$HibernateProxy$WBu9udeu</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/2)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/4)
+  </span>
+</td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.model;
+&nbsp;
+&nbsp;import co.biolearn.enums.EstadoPerfilAmplio;
+&nbsp;import jakarta.persistence.*;
+&nbsp;import lombok.AllArgsConstructor;
+&nbsp;import lombok.Builder;
+&nbsp;import lombok.Data;
+&nbsp;import lombok.NoArgsConstructor;
+&nbsp;
+&nbsp;import java.time.LocalDateTime;
+&nbsp;
+&nbsp;@Entity
+&nbsp;@Table(name = &quot;supervisor_institucion&quot;)
+&nbsp;@Data
+&nbsp;@NoArgsConstructor
+&nbsp;@AllArgsConstructor
+&nbsp;@Builder
+&nbsp;public class SupervisorInstitucion {
+&nbsp;
+&nbsp;    @Id
+&nbsp;    @GeneratedValue(strategy = GenerationType.IDENTITY)
+&nbsp;    @Column(name = &quot;id_supervisor_inst&quot;)
+&nbsp;    private Integer id;
+&nbsp;
+&nbsp;    @OneToOne(fetch = FetchType.LAZY)
+&nbsp;    @JoinColumn(name = &quot;id_usuario&quot;, nullable = false, unique = true)
+&nbsp;    private Usuario usuario;
+&nbsp;
+&nbsp;    @ManyToOne(fetch = FetchType.LAZY)
+&nbsp;    @JoinColumn(name = &quot;id_institucion&quot;, nullable = false)
+&nbsp;    private Institucion institucion;
+&nbsp;
+&nbsp;    @Column(name = &quot;cargo&quot;, length = 150)
+&nbsp;    private String cargo;
+&nbsp;
+&nbsp;    @Column(name = &quot;acceso_reportes&quot;, nullable = false)
+&nbsp;    @Builder.Default
+&nbsp;    private Boolean accesoReportes = true;
+&nbsp;
+&nbsp;    @Column(name = &quot;acceso_foros&quot;, nullable = false)
+&nbsp;    @Builder.Default
+&nbsp;    private Boolean accesoForos = true;
+&nbsp;
+&nbsp;    @Enumerated(EnumType.STRING)
+&nbsp;    @Column(name = &quot;estado&quot;, nullable = false, length = 20)
+&nbsp;    @Builder.Default
+&nbsp;    private EstadoPerfilAmplio estado = EstadoPerfilAmplio.activo;
+&nbsp;
+&nbsp;    @Column(name = &quot;asignado_en&quot;, nullable = false, updatable = false)
+&nbsp;    private LocalDateTime asignadoEn;
+&nbsp;
+&nbsp;    @Column(name = &quot;actualizado_en&quot;, nullable = false)
+&nbsp;    private LocalDateTime actualizadoEn;
+&nbsp;
+&nbsp;    @PrePersist
+&nbsp;    protected void alCrear() {
+<b class="nc">&nbsp;        LocalDateTime ahora = LocalDateTime.now();</b>
+<b class="nc">&nbsp;        this.asignadoEn = ahora;</b>
+<b class="nc">&nbsp;        this.actualizadoEn = ahora;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PreUpdate
+&nbsp;    protected void alActualizar() {
+<b class="nc">&nbsp;        this.actualizadoEn = LocalDateTime.now();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

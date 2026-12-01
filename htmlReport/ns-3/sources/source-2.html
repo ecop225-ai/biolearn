@@ -1,0 +1,165 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ArchivoController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: ArchivoController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ArchivoController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/2)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/4)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/7)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.ArchivoResponse;
+&nbsp;import co.biolearn.service.ArchivoService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.core.io.Resource;
+&nbsp;import org.springframework.http.*;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;import org.springframework.web.multipart.MultipartFile;
+&nbsp;
+&nbsp;/**
+&nbsp; * Archivos de los cursos (RNF-005). La subida exige rol DOCENTE o ADMIN; la descarga es pública porque las imágenes
+&nbsp; * y los PDF se muestran con etiquetas &lt;img&gt; y enlaces, que no envían el token (el nombre UUID impide adivinarlos).
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api/archivos&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@Tag(name = &quot;Archivos&quot;, description = &quot;Subida (PDF, PNG o JPG de máximo 10 MB) y descarga de archivos de los cursos&quot;)
+&nbsp;public class ArchivoController {
+&nbsp;
+&nbsp;    private final ArchivoService archivoService;
+&nbsp;    private final co.biolearn.service.ArchivoFirma archivoFirma;
+&nbsp;
+&nbsp;    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+&nbsp;    @PreAuthorize(&quot;hasAnyRole(&#39;DOCENTE&#39;,&#39;ADMIN&#39;,&#39;ESTUDIANTE&#39;,&#39;CONTADOR&#39;)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    @Operation(summary = &quot;Sube un PDF, PNG o JPG de máximo 10 MB (docentes y Administrador para los cursos; estudiantes para el comprobante de pago; contadores para el comprobante de la devolución de un reembolso); el tipo se valida por el contenido real del archivo&quot;)
+&nbsp;    public ResponseEntity&lt;ArchivoResponse&gt; subir(@RequestPart(&quot;archivo&quot;) MultipartFile archivo) {
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED).body(archivoService.guardar(archivo));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/{nombre}&quot;)
+&nbsp;    @Operation(summary = &quot;Descarga un archivo subido. Las imágenes son públicas; los PDF exigen el enlace firmado (exp y firma) que entrega la API&quot;)
+&nbsp;    public ResponseEntity&lt;Resource&gt; descargar(@PathVariable String nombre,
+&nbsp;                                              @RequestParam(required = false) Long exp,
+&nbsp;                                              @RequestParam(required = false) String firma) {
+<b class="nc">&nbsp;        if (archivoFirma.requiereFirma(nombre) &amp;&amp; !archivoFirma.valida(nombre, exp, firma)) {</b>
+<b class="nc">&nbsp;            throw new co.biolearn.exception.SinPermisoException(&quot;El enlace del documento no es válido o venció; vuelve a abrirlo desde la plataforma&quot;);</b>
+&nbsp;        }
+<b class="nc">&nbsp;        return ResponseEntity.ok()</b>
+<b class="nc">&nbsp;                .contentType(MediaType.parseMediaType(archivoService.tipoContenido(nombre)))</b>
+<b class="nc">&nbsp;                .header(HttpHeaders.CONTENT_DISPOSITION, &quot;inline; filename=\&quot;&quot; + nombre + &quot;\&quot;&quot;)</b>
+<b class="nc">&nbsp;                .body(archivoService.cargar(nombre));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

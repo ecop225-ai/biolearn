@@ -1,0 +1,717 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ContenidoCursoServiceImpl</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service.impl</a>
+</div>
+
+<h1>Coverage Summary for Class: ContenidoCursoServiceImpl (co.biolearn.service.impl)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ContenidoCursoServiceImpl</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    85,4%
+  </span>
+  <span class="absValue">
+    (35/41)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    57,7%
+  </span>
+  <span class="absValue">
+    (202/350)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    84,5%
+  </span>
+  <span class="absValue">
+    (300/355)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service.impl;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.enums.RolUsuario;
+&nbsp;import co.biolearn.exception.RecursoNoEncontradoException;
+&nbsp;import co.biolearn.exception.SinPermisoException;
+&nbsp;import co.biolearn.exception.SolicitudInvalidaException;
+&nbsp;import co.biolearn.model.*;
+&nbsp;import co.biolearn.repository.*;
+&nbsp;import co.biolearn.service.ContenidoCursoService;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;import org.springframework.transaction.annotation.Transactional;
+&nbsp;
+&nbsp;import java.math.BigDecimal;
+&nbsp;import java.util.*;
+&nbsp;import java.util.regex.Matcher;
+&nbsp;import java.util.regex.Pattern;
+&nbsp;
+&nbsp;/**
+&nbsp; * Contenido de los cursos (Fase 2).
+&nbsp; * Permisos: el titular y los colaboradores editan; los invitados y el Administrador solo consultan;
+&nbsp; * los demás docentes reciben 403. Un curso archivado no se modifica.
+&nbsp; * Nada se borra: lecciones, materiales y recursos se inactivan o archivan.
+&nbsp; */
+&nbsp;@Service
+&nbsp;@RequiredArgsConstructor
+&nbsp;public class ContenidoCursoServiceImpl implements ContenidoCursoService {
+&nbsp;
+<b class="fc">&nbsp;    static final Map&lt;String, Set&lt;String&gt;&gt; TRANSICIONES_LECCION = Map.of(</b>
+<b class="fc">&nbsp;            &quot;borrador&quot;, Set.of(&quot;activa&quot;, &quot;archivada&quot;),</b>
+<b class="fc">&nbsp;            &quot;activa&quot;, Set.of(&quot;inactiva&quot;, &quot;archivada&quot;),</b>
+<b class="fc">&nbsp;            &quot;inactiva&quot;, Set.of(&quot;activa&quot;, &quot;archivada&quot;),</b>
+<b class="fc">&nbsp;            &quot;archivada&quot;, Set.of(&quot;borrador&quot;));</b>
+<b class="fc">&nbsp;    private static final Set&lt;String&gt; TIPOS_LECCION = Set.of(&quot;teoria&quot;, &quot;practica&quot;, &quot;evaluacion&quot;, &quot;mixta&quot;);</b>
+<b class="fc">&nbsp;    private static final Set&lt;String&gt; TIPOS_MATERIAL = Set.of(&quot;lectura&quot;, &quot;video&quot;, &quot;laboratorio&quot;, &quot;juego&quot;, &quot;documento&quot;, &quot;articulo&quot;);</b>
+<b class="fc">&nbsp;    private static final Set&lt;String&gt; ESTADOS_MATERIAL = Set.of(&quot;activo&quot;, &quot;inactivo&quot;, &quot;archivado&quot;);</b>
+<b class="fc">&nbsp;    private static final Set&lt;String&gt; TIPOS_RECURSO = Set.of(&quot;video&quot;, &quot;documento&quot;, &quot;imagen&quot;, &quot;audio&quot;, &quot;enlace&quot;, &quot;interactivo&quot;);</b>
+<b class="fc">&nbsp;    private static final Set&lt;String&gt; NIVELES = Set.of(&quot;basico&quot;, &quot;intermedio&quot;, &quot;avanzado&quot;);</b>
+<b class="fc">&nbsp;    private static final Pattern YOUTUBE = Pattern.compile(</b>
+&nbsp;            &quot;^https?://(?:www\\.|m\\.)?(?:youtube\\.com/(?:watch\\?(?:.*&amp;)?v=|embed/|shorts/)|youtu\\.be/)([A-Za-z0-9_-]{11})(?:[?&amp;#].*)?$&quot;);
+&nbsp;
+&nbsp;    private final CursoRepository cursoRepository;
+&nbsp;    private final CursoDocenteRepository cursoDocenteRepository;
+&nbsp;    private final LeccionRepository leccionRepository;
+&nbsp;    private final MaterialContenidoRepository materialRepository;
+&nbsp;    private final RecursoRepository recursoRepository;
+&nbsp;    private final PerfilDocenteRepository perfilDocenteRepository;
+&nbsp;    private final AreaAcademicaRepository areaRepository;
+&nbsp;    private final GradoRepository gradoRepository;
+&nbsp;    private final ArticuloCientificoRepository articuloRepository;
+&nbsp;    private final RecursoApoyoRepository apoyoRepository;
+&nbsp;    private final co.biolearn.service.ArchivoFirma archivoFirma;
+&nbsp;    private final CursoServiceImpl cursoService; // reutiliza las reglas de publicación (pendientes)
+&nbsp;
+&nbsp;    // ── cursos del docente ──────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;CursoDocenteResponse&gt; misCursos(Usuario usuario) {
+<b class="fc">&nbsp;        PerfilDocente docente = perfil(usuario);</b>
+<b class="fc">&nbsp;        return cursoDocenteRepository.findByDocente_IdAndEstado(docente.getId(), &quot;activo&quot;).stream()</b>
+<b class="fc">&nbsp;                .sorted(Comparator.comparing(a -&gt; a.getCurso().getNombre()))</b>
+<b class="fc">&nbsp;                .map(a -&gt; aCursoDocente(a.getCurso(), a.getRol()))</b>
+<b class="fc">&nbsp;                .toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public CursoDocenteResponse proponerCurso(CursoDocenteRequest r, Usuario usuario) {
+<b class="fc">&nbsp;        PerfilDocente docente = perfil(usuario);</b>
+<b class="pc">&nbsp;        if (vacio(r.getNombre()) || r.getIdArea() == null || r.getIdGrado() == null) {</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;Nombre, área y grado son obligatorios para proponer un curso&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        String nombre = r.getNombre().trim();</b>
+<b class="fc">&nbsp;        if (cursoRepository.existsByNombreIgnoreCaseAndEstadoNot(nombre, &quot;archivado&quot;)) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Ya existe un curso con ese nombre&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        String codigo = codigoValido(r.getCodigo(), null);</b>
+<b class="fc">&nbsp;        Curso curso = Curso.builder()</b>
+<b class="fc">&nbsp;                .nombre(nombre).codigo(codigo)</b>
+<b class="fc">&nbsp;                .color(vacio(r.getColor()) ? null : r.getColor().trim())</b>
+<b class="fc">&nbsp;                .infoEstudiante(vacio(r.getInfoEstudiante()) ? null : co.biolearn.service.ContenidoHtmlSanitizer.limpiar(r.getInfoEstudiante()))</b>
+<b class="fc">&nbsp;                .area(areaRepository.findById(r.getIdArea()).orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El área académica indicada no existe&quot;)))</b>
+<b class="fc">&nbsp;                .grado(gradoRepository.findById(r.getIdGrado()).orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El grado indicado no existe&quot;)))</b>
+<b class="fc">&nbsp;                .descripcion(texto(r.getDescripcion())).objetivos(texto(r.getObjetivos()))</b>
+<b class="pc">&nbsp;                .imagenPortada(vacio(r.getImagenPortada()) ? null : r.getImagenPortada().trim())</b>
+<b class="pc">&nbsp;                .creditos(r.getCreditos() != null ? r.getCreditos() : 0)</b>
+<b class="fc">&nbsp;                .horasEstimadas(r.getHorasEstimadas())</b>
+<b class="fc">&nbsp;                .precio(BigDecimal.ZERO)          // el precio lo define el Administrador</b>
+<b class="fc">&nbsp;                .docenteTitular(docente)          // quien propone queda como titular</b>
+<b class="fc">&nbsp;                .estado(&quot;borrador&quot;)               // solo el Administrador publica (RF-035)</b>
+<b class="fc">&nbsp;                .build();</b>
+<b class="fc">&nbsp;        curso = cursoRepository.save(curso);</b>
+<b class="fc">&nbsp;        cursoDocenteRepository.save(CursoDocente.builder().curso(curso).docente(docente).rol(&quot;titular&quot;).estado(&quot;activo&quot;).build());</b>
+<b class="fc">&nbsp;        return aCursoDocente(curso, &quot;titular&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public CursoDocenteResponse actualizarCursoDocente(Integer idCurso, CursoDocenteRequest r, Usuario usuario) {
+<b class="fc">&nbsp;        Curso curso = buscarCurso(idCurso);</b>
+<b class="fc">&nbsp;        String rol = rolEnCurso(curso, usuario);</b>
+<b class="fc">&nbsp;        if (!&quot;titular&quot;.equals(rol)) {</b>
+<b class="fc">&nbsp;            throw new SinPermisoException(&quot;Solo el docente titular puede editar los datos del curso&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        noArchivado(curso);</b>
+<b class="pc">&nbsp;        if (!vacio(r.getNombre())) {</b>
+<b class="nc">&nbsp;            String nombre = r.getNombre().trim();</b>
+<b class="nc">&nbsp;            if (cursoRepository.existsByNombreIgnoreCaseAndEstadoNotAndIdNot(nombre, &quot;archivado&quot;, idCurso)) {</b>
+<b class="nc">&nbsp;                throw new SolicitudInvalidaException(&quot;Ya existe otro curso con ese nombre&quot;);</b>
+&nbsp;            }
+<b class="nc">&nbsp;            curso.setNombre(nombre);</b>
+&nbsp;        }
+<b class="pc">&nbsp;        if (r.getIdArea() != null) curso.setArea(areaRepository.findById(r.getIdArea()).orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El área académica indicada no existe&quot;)));</b>
+<b class="pc">&nbsp;        if (r.getIdGrado() != null) curso.setGrado(gradoRepository.findById(r.getIdGrado()).orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El grado indicado no existe&quot;)));</b>
+<b class="pc">&nbsp;        if (r.getDescripcion() != null) curso.setDescripcion(texto(r.getDescripcion()));</b>
+<b class="pc">&nbsp;        if (r.getObjetivos() != null) curso.setObjetivos(texto(r.getObjetivos()));</b>
+<b class="pc">&nbsp;        if (r.getImagenPortada() != null) curso.setImagenPortada(vacio(r.getImagenPortada()) ? null : r.getImagenPortada().trim());</b>
+<b class="pc">&nbsp;        if (r.getCreditos() != null) curso.setCreditos(r.getCreditos());</b>
+<b class="pc">&nbsp;        if (r.getHorasEstimadas() != null) curso.setHorasEstimadas(r.getHorasEstimadas());</b>
+<b class="pc">&nbsp;        if (r.getCodigo() != null) curso.setCodigo(codigoValido(r.getCodigo(), idCurso));</b>
+<b class="pc">&nbsp;        if (r.getColor() != null) curso.setColor(vacio(r.getColor()) ? null : r.getColor().trim());</b>
+<b class="pc">&nbsp;        if (r.getInfoEstudiante() != null) curso.setInfoEstudiante(vacio(r.getInfoEstudiante()) ? null : co.biolearn.service.ContenidoHtmlSanitizer.limpiar(r.getInfoEstudiante()));</b>
+<b class="fc">&nbsp;        return aCursoDocente(cursoRepository.save(curso), rol);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── lecciones ───────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;LeccionResponse&gt; listarLecciones(Integer idCurso, Usuario usuario) {
+<b class="fc">&nbsp;        Curso curso = buscarCurso(idCurso);</b>
+<b class="fc">&nbsp;        exigirLectura(curso, usuario);</b>
+<b class="fc">&nbsp;        return leccionRepository.findByCurso_IdOrderByOrdenAsc(idCurso).stream().map(l -&gt; aLeccion(l, false)).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public LeccionResponse crearLeccion(Integer idCurso, LeccionRequest r, Usuario usuario) {
+<b class="fc">&nbsp;        Curso curso = buscarCurso(idCurso);</b>
+<b class="fc">&nbsp;        exigirEdicion(curso, usuario);</b>
+<b class="fc">&nbsp;        if (vacio(r.getNombre())) throw new IllegalArgumentException(&quot;El nombre de la lección es obligatorio&quot;);</b>
+<b class="fc">&nbsp;        Leccion leccion = Leccion.builder()</b>
+<b class="fc">&nbsp;                .curso(curso).nombre(r.getNombre().trim())</b>
+<b class="pc">&nbsp;                .descripcion(vacio(r.getDescripcion()) ? null : r.getDescripcion().trim())</b>
+<b class="pc">&nbsp;                .imagenPortada(vacio(r.getImagenPortada()) ? null : r.getImagenPortada().trim())</b>
+<b class="fc">&nbsp;                .tipo(r.getTipo() != null ? validar(r.getTipo(), TIPOS_LECCION, &quot;Tipo de lección no válido. Usa: teoria, practica, evaluacion o mixta&quot;) : &quot;teoria&quot;)</b>
+<b class="fc">&nbsp;                .orden(leccionRepository.maxOrden(idCurso) + 1) // queda al final</b>
+<b class="fc">&nbsp;                .estado(&quot;borrador&quot;)                              // también en cursos publicados</b>
+<b class="fc">&nbsp;                .build();</b>
+<b class="pc">&nbsp;        if (r.getIdPrerequisito() != null &amp;&amp; r.getIdPrerequisito() != 0) {</b>
+<b class="nc">&nbsp;            leccion.setPrerequisito(prerequisitoValido(curso, r.getIdPrerequisito(), null));</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return aLeccion(leccionRepository.save(leccion), true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public LeccionResponse detalleLeccion(Integer idLeccion, Usuario usuario) {
+<b class="fc">&nbsp;        Leccion leccion = buscarLeccion(idLeccion);</b>
+<b class="nc">&nbsp;        exigirLectura(leccion.getCurso(), usuario);</b>
+<b class="nc">&nbsp;        return aLeccion(leccion, true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public LeccionResponse actualizarLeccion(Integer idLeccion, LeccionRequest r, Usuario usuario) {
+<b class="fc">&nbsp;        Leccion leccion = buscarLeccion(idLeccion);</b>
+<b class="fc">&nbsp;        exigirEdicion(leccion.getCurso(), usuario);</b>
+<b class="pc">&nbsp;        if (!vacio(r.getNombre())) leccion.setNombre(r.getNombre().trim());</b>
+<b class="pc">&nbsp;        if (r.getDescripcion() != null) leccion.setDescripcion(vacio(r.getDescripcion()) ? null : r.getDescripcion().trim());</b>
+<b class="pc">&nbsp;        if (r.getImagenPortada() != null) leccion.setImagenPortada(vacio(r.getImagenPortada()) ? null : r.getImagenPortada().trim());</b>
+<b class="pc">&nbsp;        if (r.getTipo() != null) leccion.setTipo(validar(r.getTipo(), TIPOS_LECCION, &quot;Tipo de lección no válido. Usa: teoria, practica, evaluacion o mixta&quot;));</b>
+<b class="pc">&nbsp;        if (r.getIdPrerequisito() != null) {</b>
+<b class="fc">&nbsp;            leccion.setPrerequisito(r.getIdPrerequisito() == 0 ? null : prerequisitoValido(leccion.getCurso(), r.getIdPrerequisito(), leccion));</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return aLeccion(leccionRepository.save(leccion), true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public LeccionResponse cambiarEstadoLeccion(Integer idLeccion, CambiarEstadoRequest r, Usuario usuario) {
+<b class="fc">&nbsp;        Leccion leccion = buscarLeccion(idLeccion);</b>
+<b class="fc">&nbsp;        exigirEdicion(leccion.getCurso(), usuario);</b>
+<b class="fc">&nbsp;        String nuevo = validar(r.getEstado(), TRANSICIONES_LECCION.keySet(), &quot;Estado de lección no válido. Usa: borrador, activa, inactiva o archivada&quot;);</b>
+<b class="fc">&nbsp;        String actual = leccion.getEstado();</b>
+<b class="pc">&nbsp;        if (nuevo.equals(actual)) throw new SolicitudInvalidaException(&quot;La lección ya está en estado &quot; + actual);</b>
+<b class="fc">&nbsp;        if (!TRANSICIONES_LECCION.get(actual).contains(nuevo)) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;No se puede pasar una lección de &quot; + actual + &quot; a &quot; + nuevo</b>
+<b class="fc">&nbsp;                    + &quot;. Desde &quot; + actual + &quot; solo se permite: &quot; + String.join(&quot;, &quot;, new TreeSet&lt;&gt;(TRANSICIONES_LECCION.get(actual))));</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (&quot;activa&quot;.equals(nuevo) &amp;&amp; materialRepository.countByLeccion_IdAndEstado(idLeccion, &quot;activo&quot;) == 0) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;La lección no se puede activar sin al menos un material activo&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (&quot;activa&quot;.equals(actual) &amp;&amp; &quot;activo&quot;.equals(leccion.getCurso().getEstado())</b>
+<b class="fc">&nbsp;                &amp;&amp; leccionRepository.countByCurso_IdAndEstado(leccion.getCurso().getId(), &quot;activa&quot;) &lt;= 1) {</b>
+&nbsp;            // un curso publicado nunca se queda sin lecciones: los estudiantes podrían inscribirse a un curso vacío
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Es la única lección activa de un curso publicado; activa otra lección antes o pide al Administrador cerrar el curso&quot;);</b>
+&nbsp;        }
+<b class="pc">&nbsp;        if (&quot;archivada&quot;.equals(nuevo) &amp;&amp; leccionRepository.existsByPrerequisito_IdAndEstado(idLeccion, &quot;activa&quot;)) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;No se puede archivar: es prerrequisito de una lección activa&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        leccion.setEstado(nuevo);</b>
+<b class="fc">&nbsp;        return aLeccion(leccionRepository.save(leccion), true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public List&lt;LeccionResponse&gt; reordenarLecciones(Integer idCurso, OrdenLeccionesRequest r, Usuario usuario) {
+<b class="fc">&nbsp;        Curso curso = buscarCurso(idCurso);</b>
+<b class="fc">&nbsp;        exigirEdicion(curso, usuario);</b>
+<b class="fc">&nbsp;        List&lt;Leccion&gt; todas = leccionRepository.findByCurso_IdOrderByOrdenAsc(idCurso);</b>
+<b class="fc">&nbsp;        List&lt;Leccion&gt; vigentes = todas.stream().filter(l -&gt; !&quot;archivada&quot;.equals(l.getEstado())).toList();</b>
+<b class="fc">&nbsp;        Set&lt;Integer&gt; esperadas = new HashSet&lt;&gt;(vigentes.stream().map(Leccion::getId).toList());</b>
+<b class="pc">&nbsp;        if (r.getLecciones().size() != esperadas.size() || !esperadas.equals(new HashSet&lt;&gt;(r.getLecciones()))) {</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;Envía exactamente las &quot; + esperadas.size() + &quot; lecciones no archivadas del curso, sin repetir&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        Map&lt;Integer, Integer&gt; posicion = new HashMap&lt;&gt;();</b>
+<b class="fc">&nbsp;        for (int i = 0; i &lt; r.getLecciones().size(); i++) posicion.put(r.getLecciones().get(i), i);</b>
+<b class="fc">&nbsp;        for (Leccion l : vigentes) {</b>
+<b class="fc">&nbsp;            Leccion pre = l.getPrerequisito();</b>
+<b class="pc">&nbsp;            if (pre != null &amp;&amp; posicion.containsKey(pre.getId()) &amp;&amp; posicion.get(pre.getId()) &gt; posicion.get(l.getId())) {</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(&quot;El nuevo orden deja «&quot; + l.getNombre() + &quot;» antes de su prerrequisito «&quot; + pre.getNombre() + &quot;»&quot;);</b>
+&nbsp;            }
+&nbsp;        }
+&nbsp;        // Dos pasos para respetar el orden único por curso (uq_leccion_orden)
+<b class="fc">&nbsp;        for (Leccion l : todas) l.setOrden(l.getOrden() + 10000);</b>
+<b class="fc">&nbsp;        leccionRepository.saveAllAndFlush(todas);</b>
+<b class="fc">&nbsp;        Map&lt;Integer, Leccion&gt; porId = new HashMap&lt;&gt;();</b>
+<b class="fc">&nbsp;        todas.forEach(l -&gt; porId.put(l.getId(), l));</b>
+<b class="fc">&nbsp;        int orden = 1;</b>
+<b class="fc">&nbsp;        for (Integer id : r.getLecciones()) porId.get(id).setOrden(orden++);</b>
+<b class="fc">&nbsp;        for (Leccion l : todas) if (&quot;archivada&quot;.equals(l.getEstado())) l.setOrden(orden++);</b>
+<b class="fc">&nbsp;        leccionRepository.saveAllAndFlush(todas);</b>
+<b class="fc">&nbsp;        return leccionRepository.findByCurso_IdOrderByOrdenAsc(idCurso).stream().map(l -&gt; aLeccion(l, false)).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── materiales ──────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public LeccionResponse crearMaterial(Integer idLeccion, MaterialRequest r, Usuario usuario) {
+<b class="fc">&nbsp;        Leccion leccion = buscarLeccion(idLeccion);</b>
+<b class="fc">&nbsp;        exigirEdicion(leccion.getCurso(), usuario);</b>
+<b class="fc">&nbsp;        if (&quot;archivada&quot;.equals(leccion.getEstado())) throw new SolicitudInvalidaException(&quot;La lección está archivada; restáurala para agregar material&quot;);</b>
+<b class="pc">&nbsp;        if (vacio(r.getNombre()) || vacio(r.getTipo())) throw new IllegalArgumentException(&quot;Nombre y tipo del material son obligatorios&quot;);</b>
+<b class="fc">&nbsp;        String tipo = validar(r.getTipo(), TIPOS_MATERIAL, &quot;Tipo de material no válido. Usa: lectura, video, laboratorio, juego, documento o articulo&quot;);</b>
+<b class="fc">&nbsp;        if (&quot;articulo&quot;.equals(tipo) &amp;&amp; vacio(r.getAutores())) throw new IllegalArgumentException(&quot;Los autores del artículo son obligatorios&quot;);</b>
+<b class="fc">&nbsp;        PerfilDocente docente = perfil(usuario);</b>
+<b class="fc">&nbsp;        MaterialContenido m = MaterialContenido.builder()</b>
+<b class="fc">&nbsp;                .leccion(leccion).docente(docente).nombre(r.getNombre().trim()).tipo(tipo)</b>
+<b class="pc">&nbsp;                .descripcion(vacio(r.getDescripcion()) ? null : r.getDescripcion().trim())</b>
+<b class="fc">&nbsp;                .orden(materialRepository.maxOrden(idLeccion) + 1).estado(&quot;activo&quot;).build();</b>
+<b class="fc">&nbsp;        aplicarCamposDelMaterial(m, r);</b>
+<b class="fc">&nbsp;        materialRepository.save(m); // un solo guardado; m recibe su id</b>
+<b class="fc">&nbsp;        guardarRecursoYArticulo(m, r, docente);</b>
+<b class="fc">&nbsp;        return aLeccion(leccion, true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public LeccionResponse actualizarMaterial(Integer idMaterial, MaterialRequest r, Usuario usuario) {
+<b class="nc">&nbsp;        MaterialContenido m = buscarMaterial(idMaterial);</b>
+<b class="nc">&nbsp;        exigirEdicion(m.getLeccion().getCurso(), usuario);</b>
+<b class="nc">&nbsp;        if (!vacio(r.getNombre())) m.setNombre(r.getNombre().trim());</b>
+<b class="nc">&nbsp;        if (r.getTipo() != null) m.setTipo(validar(r.getTipo(), TIPOS_MATERIAL, &quot;Tipo de material no válido. Usa: lectura, video, laboratorio, juego, documento o articulo&quot;));</b>
+<b class="nc">&nbsp;        if (r.getDescripcion() != null) m.setDescripcion(vacio(r.getDescripcion()) ? null : r.getDescripcion().trim());</b>
+<b class="nc">&nbsp;        aplicarCamposDelMaterial(m, r);</b>
+<b class="nc">&nbsp;        materialRepository.save(m);</b>
+<b class="nc">&nbsp;        guardarRecursoYArticulo(m, r, perfil(usuario));</b>
+<b class="nc">&nbsp;        return aLeccion(m.getLeccion(), true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public LeccionResponse cambiarEstadoMaterial(Integer idMaterial, CambiarEstadoRequest r, Usuario usuario) {
+<b class="fc">&nbsp;        MaterialContenido m = buscarMaterial(idMaterial);</b>
+<b class="fc">&nbsp;        Leccion leccion = m.getLeccion();</b>
+<b class="fc">&nbsp;        exigirEdicion(leccion.getCurso(), usuario);</b>
+<b class="fc">&nbsp;        String nuevo = validar(r.getEstado(), ESTADOS_MATERIAL, &quot;Estado de material no válido. Usa: activo, inactivo o archivado&quot;);</b>
+<b class="pc">&nbsp;        if (nuevo.equals(m.getEstado())) throw new SolicitudInvalidaException(&quot;El material ya está en estado &quot; + nuevo);</b>
+<b class="pc">&nbsp;        boolean ultimoActivo = &quot;activo&quot;.equals(m.getEstado()) &amp;&amp; materialRepository.countByLeccion_IdAndEstado(leccion.getId(), &quot;activo&quot;) &lt;= 1;</b>
+<b class="pc">&nbsp;        if (!&quot;activo&quot;.equals(nuevo) &amp;&amp; ultimoActivo &amp;&amp; &quot;activa&quot;.equals(leccion.getEstado())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Es el único material activo de una lección activa; inactiva primero la lección o agrega otro material&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        m.setEstado(nuevo);</b>
+<b class="fc">&nbsp;        materialRepository.save(m);</b>
+<b class="fc">&nbsp;        return aLeccion(leccion, true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── recursos ────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public LeccionResponse crearRecurso(Integer idMaterial, RecursoRequest r, Usuario usuario) {
+<b class="fc">&nbsp;        MaterialContenido m = buscarMaterial(idMaterial);</b>
+<b class="fc">&nbsp;        exigirEdicion(m.getLeccion().getCurso(), usuario);</b>
+<b class="pc">&nbsp;        if (&quot;archivado&quot;.equals(m.getEstado())) throw new SolicitudInvalidaException(&quot;El material está archivado; actívalo para agregar recursos&quot;);</b>
+<b class="pc">&nbsp;        if (vacio(r.getNombre()) || vacio(r.getUrl()) || vacio(r.getTipoRecurso())) {</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;Nombre, URL y tipo del recurso son obligatorios&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        String tipo = validar(r.getTipoRecurso(), TIPOS_RECURSO, &quot;Tipo de recurso no válido. Usa: video, documento, imagen, audio, enlace o interactivo&quot;);</b>
+<b class="fc">&nbsp;        Recurso nuevo = Recurso.builder()</b>
+<b class="fc">&nbsp;                .material(m).docente(perfil(usuario)).nombre(r.getNombre().trim())</b>
+<b class="pc">&nbsp;                .descripcion(vacio(r.getDescripcion()) ? null : r.getDescripcion().trim())</b>
+<b class="fc">&nbsp;                .tipoRecurso(tipo).url(normalizarUrl(r.getUrl(), tipo))</b>
+<b class="fc">&nbsp;                .duracionMin(r.getDuracionMin())</b>
+<b class="fc">&nbsp;                .nivelAcademico(vacio(r.getNivelAcademico()) ? null : validar(r.getNivelAcademico(), NIVELES, &quot;Nivel no válido. Usa: basico, intermedio o avanzado&quot;))</b>
+<b class="fc">&nbsp;                .orden(recursoRepository.maxOrden(idMaterial) + 1).estado(&quot;activo&quot;).build();</b>
+<b class="fc">&nbsp;        recursoRepository.save(nuevo);</b>
+<b class="fc">&nbsp;        sincronizarApoyo(nuevo, &quot;complementario&quot;, usuario);   // recurso de apoyo del material</b>
+<b class="fc">&nbsp;        return aLeccion(m.getLeccion(), true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public LeccionResponse actualizarRecurso(Integer idRecurso, RecursoRequest r, Usuario usuario) {
+<b class="nc">&nbsp;        Recurso rec = buscarRecurso(idRecurso);</b>
+<b class="nc">&nbsp;        exigirEdicion(rec.getMaterial().getLeccion().getCurso(), usuario);</b>
+<b class="nc">&nbsp;        if (!vacio(r.getNombre())) rec.setNombre(r.getNombre().trim());</b>
+<b class="nc">&nbsp;        if (r.getDescripcion() != null) rec.setDescripcion(vacio(r.getDescripcion()) ? null : r.getDescripcion().trim());</b>
+<b class="nc">&nbsp;        if (r.getTipoRecurso() != null) rec.setTipoRecurso(validar(r.getTipoRecurso(), TIPOS_RECURSO, &quot;Tipo de recurso no válido. Usa: video, documento, imagen, audio, enlace o interactivo&quot;));</b>
+<b class="nc">&nbsp;        if (r.getUrl() != null || r.getTipoRecurso() != null) rec.setUrl(normalizarUrl(r.getUrl() != null ? r.getUrl() : rec.getUrl(), rec.getTipoRecurso()));</b>
+<b class="nc">&nbsp;        if (r.getDuracionMin() != null) rec.setDuracionMin(r.getDuracionMin());</b>
+<b class="nc">&nbsp;        if (r.getNivelAcademico() != null) rec.setNivelAcademico(vacio(r.getNivelAcademico()) ? null : validar(r.getNivelAcademico(), NIVELES, &quot;Nivel no válido. Usa: basico, intermedio o avanzado&quot;));</b>
+<b class="nc">&nbsp;        recursoRepository.save(rec);</b>
+<b class="nc">&nbsp;        sincronizarApoyo(rec, null, usuario);</b>
+<b class="nc">&nbsp;        return aLeccion(rec.getMaterial().getLeccion(), true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public LeccionResponse cambiarEstadoRecurso(Integer idRecurso, CambiarEstadoRequest r, Usuario usuario) {
+<b class="nc">&nbsp;        Recurso rec = buscarRecurso(idRecurso);</b>
+<b class="nc">&nbsp;        exigirEdicion(rec.getMaterial().getLeccion().getCurso(), usuario);</b>
+<b class="nc">&nbsp;        String nuevo = validar(r.getEstado(), Set.of(&quot;activo&quot;, &quot;inactivo&quot;), &quot;Estado de recurso no válido. Usa: activo o inactivo&quot;);</b>
+<b class="nc">&nbsp;        if (nuevo.equals(rec.getEstado())) throw new SolicitudInvalidaException(&quot;El recurso ya está en estado &quot; + nuevo);</b>
+<b class="nc">&nbsp;        rec.setEstado(nuevo);</b>
+<b class="nc">&nbsp;        recursoRepository.save(rec);</b>
+<b class="nc">&nbsp;        sincronizarApoyo(rec, null, usuario);</b>
+<b class="nc">&nbsp;        return aLeccion(rec.getMaterial().getLeccion(), true);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── datos propios de cada tipo de material (diseño original del prototipo) ──
+&nbsp;
+&nbsp;    /**
+&nbsp;     * Campos del propio material según su tipo (sin guardar): lectura → contenido y color de fondo;
+&nbsp;     * video, laboratorio y juego → guía de observación. Solo se aplican los campos enviados (null = sin cambios).
+&nbsp;     */
+&nbsp;    void aplicarCamposDelMaterial(MaterialContenido m, MaterialRequest r) {
+<b class="fc">&nbsp;        String tipo = m.getTipo();</b>
+<b class="fc">&nbsp;        if (&quot;lectura&quot;.equals(tipo)) {</b>
+<b class="pc">&nbsp;            if (r.getContenido() != null) m.setContenido(vacio(r.getContenido()) ? null : co.biolearn.service.ContenidoHtmlSanitizer.limpiar(r.getContenido()));</b>
+<b class="pc">&nbsp;            if (r.getColorFondo() != null) m.setColorFondo(vacio(r.getColorFondo()) ? null : r.getColorFondo().trim());</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (Set.of(&quot;video&quot;, &quot;laboratorio&quot;, &quot;juego&quot;).contains(tipo) &amp;&amp; r.getGuia() != null) {</b>
+<b class="pc">&nbsp;            m.setGuia(vacio(r.getGuia()) ? null : co.biolearn.service.ContenidoHtmlSanitizer.limpiar(r.getGuia()));</b>
+&nbsp;        }
+&nbsp;    }
+&nbsp;
+&nbsp;    /**
+&nbsp;     * Datos que viven en otras tablas (el material ya debe estar guardado): video, laboratorio, juego y documento →
+&nbsp;     * enlace, proveedor y duración en el recurso principal; artículo → articulo_cientifico.
+&nbsp;     */
+&nbsp;    void guardarRecursoYArticulo(MaterialContenido m, MaterialRequest r, PerfilDocente docente) {
+<b class="fc">&nbsp;        String tipo = m.getTipo();</b>
+<b class="fc">&nbsp;        if (Set.of(&quot;video&quot;, &quot;laboratorio&quot;, &quot;juego&quot;, &quot;documento&quot;).contains(tipo)</b>
+<b class="pc">&nbsp;                &amp;&amp; (r.getUrl() != null || r.getProveedor() != null || r.getDuracionMin() != null)) {</b>
+<b class="pc">&nbsp;            String tipoRecurso = &quot;video&quot;.equals(tipo) ? &quot;video&quot; : (&quot;documento&quot;.equals(tipo) ? &quot;documento&quot; : &quot;interactivo&quot;);</b>
+<b class="fc">&nbsp;            Recurso p = recursoPrincipal(m);</b>
+<b class="fc">&nbsp;            boolean sinUrl = vacio(r.getUrl());</b>
+<b class="pc">&nbsp;            if (p == null &amp;&amp; sinUrl) return; // un recurso exige URL: no hay nada que guardar todavía</b>
+<b class="pc">&nbsp;            if (p == null) {</b>
+<b class="fc">&nbsp;                p = Recurso.builder().material(m).docente(docente).orden(recursoRepository.maxOrden(m.getId()) + 1).build();</b>
+&nbsp;            }
+<b class="fc">&nbsp;            p.setNombre(m.getNombre());</b>
+<b class="fc">&nbsp;            p.setTipoRecurso(tipoRecurso);</b>
+<b class="pc">&nbsp;            if (r.getUrl() != null) {</b>
+<b class="pc">&nbsp;                if (sinUrl) p.setEstado(&quot;inactivo&quot;);        // se quitó el enlace: el recurso queda inactivo, no se borra</b>
+<b class="fc">&nbsp;                else { p.setUrl(normalizarUrl(r.getUrl(), tipoRecurso)); p.setEstado(&quot;activo&quot;); }</b>
+&nbsp;            }
+<b class="pc">&nbsp;            if (r.getProveedor() != null) p.setDescripcion(vacio(r.getProveedor()) ? null : r.getProveedor().trim());</b>
+<b class="fc">&nbsp;            if (r.getDuracionMin() != null) p.setDuracionMin(r.getDuracionMin());</b>
+<b class="fc">&nbsp;            recursoRepository.save(p);</b>
+<b class="fc">&nbsp;            sincronizarApoyo(p, &quot;primario&quot;, docente.getUsuario());</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (&quot;articulo&quot;.equals(tipo)) {</b>
+<b class="fc">&nbsp;            ArticuloCientifico a = articuloRepository.findFirstByMaterial_Id(m.getId())</b>
+<b class="fc">&nbsp;                    .orElseGet(() -&gt; ArticuloCientifico.builder().material(m).docente(docente).build());</b>
+<b class="fc">&nbsp;            a.setTitulo(m.getNombre());</b>
+<b class="fc">&nbsp;            a.setResumen(m.getDescripcion());</b>
+<b class="pc">&nbsp;            if (r.getAutores() != null) a.setAutores(r.getAutores().trim());</b>
+<b class="pc">&nbsp;            if (vacio(a.getAutores())) throw new IllegalArgumentException(&quot;Los autores del artículo son obligatorios&quot;);</b>
+<b class="pc">&nbsp;            if (r.getRevista() != null) a.setRevista(vacio(r.getRevista()) ? null : r.getRevista().trim());</b>
+<b class="pc">&nbsp;            if (r.getDoi() != null) a.setDoi(vacio(r.getDoi()) ? null : r.getDoi().trim());</b>
+<b class="pc">&nbsp;            if (r.getUrl() != null) a.setUrl(vacio(r.getUrl()) ? null : normalizarUrl(r.getUrl(), &quot;enlace&quot;));</b>
+<b class="fc">&nbsp;            articuloRepository.save(a);</b>
+<b class="fc">&nbsp;            sincronizarApoyoArticulo(a, docente.getUsuario());</b>
+&nbsp;        }
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Recurso principal: el registrado como «primario» en recurso_apoyo; en datos anteriores, el primero que no sea complementario. */
+&nbsp;    public Recurso recursoPrincipal(MaterialContenido m) {
+<b class="fc">&nbsp;        Map&lt;Integer, String&gt; tipos = new HashMap&lt;&gt;();</b>
+<b class="pc">&nbsp;        apoyoRepository.findByMaterial_Id(m.getId()).forEach(a -&gt; { if (a.getRecurso() != null) tipos.put(a.getRecurso().getId(), a.getTipoContenido()); });</b>
+<b class="fc">&nbsp;        List&lt;Recurso&gt; recursos = recursoRepository.findByMaterial_IdOrderByOrdenAsc(m.getId());</b>
+<b class="fc">&nbsp;        return recursos.stream().filter(x -&gt; &quot;primario&quot;.equals(tipos.get(x.getId()))).findFirst()</b>
+<b class="fc">&nbsp;                .orElse(recursos.stream().filter(x -&gt; !&quot;complementario&quot;.equals(tipos.get(x.getId()))).findFirst().orElse(null));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Mantiene recurso_apoyo al día con el recurso (título, URL, tipo, orden y estado). tipoContenido null = conservar el actual. */
+&nbsp;    void sincronizarApoyo(Recurso rec, String tipoContenido, Usuario usuario) {
+<b class="fc">&nbsp;        RecursoApoyo a = apoyoRepository.findFirstByRecurso_Id(rec.getId())</b>
+<b class="fc">&nbsp;                .orElseGet(() -&gt; RecursoApoyo.builder().material(rec.getMaterial()).recurso(rec).usuario(usuario).build());</b>
+<b class="pc">&nbsp;        if (tipoContenido != null) a.setTipoContenido(tipoContenido);</b>
+<b class="pc">&nbsp;        a.setTipoRecurso(&quot;audio&quot;.equals(rec.getTipoRecurso()) ? &quot;otro&quot; : rec.getTipoRecurso());</b>
+<b class="fc">&nbsp;        a.setTitulo(recortar(rec.getNombre(), 250));</b>
+<b class="fc">&nbsp;        a.setUrl(recortar(rec.getUrl(), 500));</b>
+<b class="pc">&nbsp;        a.setOrden(Math.min(rec.getOrden() == null ? 1 : rec.getOrden(), 255));</b>
+<b class="fc">&nbsp;        a.setEstado(rec.getEstado());</b>
+<b class="fc">&nbsp;        apoyoRepository.save(a);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** El artículo científico del material queda en recurso_apoyo como «referencia». */
+&nbsp;    void sincronizarApoyoArticulo(ArticuloCientifico art, Usuario usuario) {
+<b class="fc">&nbsp;        RecursoApoyo a = apoyoRepository.findFirstByArticulo_Id(art.getId())</b>
+<b class="fc">&nbsp;                .orElseGet(() -&gt; RecursoApoyo.builder().material(art.getMaterial()).articulo(art).usuario(usuario).build());</b>
+<b class="fc">&nbsp;        a.setTipoContenido(&quot;referencia&quot;);</b>
+<b class="fc">&nbsp;        a.setTipoRecurso(&quot;enlace&quot;);</b>
+<b class="fc">&nbsp;        a.setTitulo(recortar(art.getTitulo(), 250));</b>
+<b class="fc">&nbsp;        a.setUrl(recortar(art.getUrl(), 500));</b>
+<b class="fc">&nbsp;        a.setEstado(art.getEstado());</b>
+<b class="fc">&nbsp;        apoyoRepository.save(a);</b>
+&nbsp;    }
+&nbsp;
+<b class="pc">&nbsp;    private static String recortar(String s, int max) { return s == null ? null : (s.length() &gt; max ? s.substring(0, max) : s); }</b>
+&nbsp;
+&nbsp;    /** Código del curso en mayúsculas y único (null si no se envía uno). */
+&nbsp;    private String codigoValido(String codigo, Integer idCurso) {
+<b class="fc">&nbsp;        if (vacio(codigo)) return null;</b>
+<b class="fc">&nbsp;        String c = codigo.trim().toUpperCase();</b>
+<b class="pc">&nbsp;        boolean repetido = idCurso == null ? cursoRepository.existsByCodigoIgnoreCase(c) : cursoRepository.existsByCodigoIgnoreCaseAndIdNot(c, idCurso);</b>
+<b class="fc">&nbsp;        if (repetido) throw new SolicitudInvalidaException(&quot;Ya existe un curso con el código &quot; + c);</b>
+<b class="fc">&nbsp;        return c;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── permisos ────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    /** titular, colaborador o invitado (asignación activa), o null si el usuario no pertenece al curso. */
+&nbsp;    public String rolEnCurso(Curso curso, Usuario usuario) {
+<b class="fc">&nbsp;        if (usuario.getTipoUsuario() != RolUsuario.docente) return null;</b>
+<b class="fc">&nbsp;        return perfilDocenteRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="fc">&nbsp;                .flatMap(d -&gt; cursoDocenteRepository.findByCurso_IdAndDocente_Id(curso.getId(), d.getId()))</b>
+<b class="fc">&nbsp;                .filter(a -&gt; &quot;activo&quot;.equals(a.getEstado()))</b>
+<b class="fc">&nbsp;                .map(CursoDocente::getRol).orElse(null);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void exigirLectura(Curso curso, Usuario usuario) {
+<b class="fc">&nbsp;        if (usuario.getTipoUsuario() == RolUsuario.admin) return;</b>
+<b class="fc">&nbsp;        if (rolEnCurso(curso, usuario) == null) throw new SinPermisoException(&quot;No eres docente de este curso&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void exigirEdicion(Curso curso, Usuario usuario) {
+<b class="fc">&nbsp;        String rol = rolEnCurso(curso, usuario);</b>
+<b class="fc">&nbsp;        if (rol == null) {</b>
+<b class="pc">&nbsp;            throw new SinPermisoException(usuario.getTipoUsuario() == RolUsuario.admin</b>
+<b class="fc">&nbsp;                    ? &quot;El Administrador consulta el contenido, pero solo los docentes del curso lo editan&quot;</b>
+<b class="fc">&nbsp;                    : &quot;No eres docente de este curso&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (&quot;invitado&quot;.equals(rol)) throw new SinPermisoException(&quot;Los docentes invitados solo pueden consultar el contenido&quot;);</b>
+<b class="fc">&nbsp;        noArchivado(curso);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void noArchivado(Curso curso) {
+<b class="fc">&nbsp;        if (&quot;archivado&quot;.equals(curso.getEstado())) throw new SolicitudInvalidaException(&quot;El curso está archivado; no se puede modificar&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── validaciones ────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    private Leccion prerequisitoValido(Curso curso, Integer idPre, Leccion leccion) {
+<b class="fc">&nbsp;        Leccion pre = leccionRepository.findById(idPre)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La lección prerrequisito no existe&quot;));</b>
+<b class="fc">&nbsp;        if (!pre.getCurso().getId().equals(curso.getId())) throw new IllegalArgumentException(&quot;El prerrequisito debe ser una lección del mismo curso&quot;);</b>
+<b class="pc">&nbsp;        if (&quot;archivada&quot;.equals(pre.getEstado())) throw new IllegalArgumentException(&quot;El prerrequisito no puede ser una lección archivada&quot;);</b>
+<b class="pc">&nbsp;        if (leccion != null) {</b>
+<b class="fc">&nbsp;            if (pre.getId().equals(leccion.getId())) throw new IllegalArgumentException(&quot;Una lección no puede ser su propio prerrequisito&quot;);</b>
+<b class="fc">&nbsp;            if (pre.getOrden() &gt;= leccion.getOrden()) throw new IllegalArgumentException(&quot;El prerrequisito debe ser una lección anterior en el orden&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return pre;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Video: solo YouTube, convertido al formato para embeber (RNF-015). Otros: http(s) o un archivo subido. */
+&nbsp;    static String normalizarUrl(String url, String tipo) {
+<b class="fc">&nbsp;        String u = url.trim();</b>
+<b class="pc">&nbsp;        if (u.startsWith(&quot;/api/archivos/&quot;) &amp;&amp; u.contains(&quot;?&quot;)) u = u.substring(0, u.indexOf(&#39;?&#39;)); // enlace firmado: se guarda sin firma</b>
+<b class="fc">&nbsp;        if (&quot;video&quot;.equals(tipo)) {</b>
+<b class="fc">&nbsp;            Matcher m = YOUTUBE.matcher(u);</b>
+<b class="fc">&nbsp;            if (!m.matches()) throw new IllegalArgumentException(&quot;Los videos deben ser de YouTube (youtube.com/watch?v=…, youtu.be/… o youtube.com/shorts/…)&quot;);</b>
+<b class="fc">&nbsp;            return &quot;https://www.youtube.com/embed/&quot; + m.group(1);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (!u.matches(&quot;^https?://\\S+$&quot;) &amp;&amp; !u.matches(&quot;^/api/archivos/[0-9a-f-]{36}\\.(pdf|png|jpg)$&quot;)) {</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;La URL debe empezar por http:// o https://, o ser la de un archivo subido (/api/archivos/…)&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return u;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static String validar(String valor, Set&lt;String&gt; permitidos, String mensaje) {
+<b class="pc">&nbsp;        String v = valor == null ? &quot;&quot; : valor.trim().toLowerCase();</b>
+<b class="fc">&nbsp;        if (!permitidos.contains(v)) throw new IllegalArgumentException(mensaje);</b>
+<b class="fc">&nbsp;        return v;</b>
+&nbsp;    }
+&nbsp;
+<b class="fc">&nbsp;    private static boolean vacio(String s) { return s == null || s.isBlank(); }</b>
+&nbsp;
+<b class="fc">&nbsp;    private static String texto(String s) { return s == null ? &quot;&quot; : s.trim(); }</b>
+&nbsp;
+&nbsp;    // ── búsquedas ───────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    private PerfilDocente perfil(Usuario usuario) {
+<b class="fc">&nbsp;        return perfilDocenteRepository.findByUsuario_Id(usuario.getId())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SinPermisoException(&quot;Esta función es exclusiva de los docentes&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Curso buscarCurso(Integer id) {
+<b class="fc">&nbsp;        return cursoRepository.findById(id).orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El curso indicado no existe&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Leccion buscarLeccion(Integer id) {
+<b class="fc">&nbsp;        return leccionRepository.findById(id).orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;La lección indicada no existe&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private MaterialContenido buscarMaterial(Integer id) {
+<b class="fc">&nbsp;        return materialRepository.findById(id).orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El material indicado no existe&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Recurso buscarRecurso(Integer id) {
+<b class="nc">&nbsp;        return recursoRepository.findById(id).orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El recurso indicado no existe&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── conversión ──────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    CursoDocenteResponse aCursoDocente(Curso c, String rol) {
+<b class="fc">&nbsp;        PerfilDocente t = c.getDocenteTitular();</b>
+<b class="fc">&nbsp;        return CursoDocenteResponse.builder()</b>
+<b class="fc">&nbsp;                .id(c.getId()).nombre(c.getNombre())</b>
+<b class="fc">&nbsp;                .descripcion(vacio(c.getDescripcion()) ? null : c.getDescripcion())</b>
+<b class="pc">&nbsp;                .objetivos(vacio(c.getObjetivos()) ? null : c.getObjetivos())</b>
+<b class="fc">&nbsp;                .imagenPortada(c.getImagenPortada()).precio(c.getPrecio())</b>
+<b class="fc">&nbsp;                .codigo(c.getCodigo()).color(c.getColor()).infoEstudiante(c.getInfoEstudiante())</b>
+<b class="pc">&nbsp;                .creditos(c.getCreditos() == null || c.getCreditos() == 0 ? null : c.getCreditos())</b>
+<b class="fc">&nbsp;                .horasEstimadas(c.getHorasEstimadas()).estado(c.getEstado())</b>
+<b class="fc">&nbsp;                .idArea(c.getArea().getId()).area(c.getArea().getNombre())</b>
+<b class="fc">&nbsp;                .idGrado(c.getGrado().getId()).grado(c.getGrado().getNombre())</b>
+<b class="pc">&nbsp;                .docenteTitular(t != null ? t.getUsuario().getNombre() + &quot; &quot; + t.getUsuario().getApellido() : null)</b>
+<b class="fc">&nbsp;                .miRol(rol)</b>
+<b class="pc">&nbsp;                .puedeEditarContenido(!&quot;invitado&quot;.equals(rol) &amp;&amp; !&quot;archivado&quot;.equals(c.getEstado()))</b>
+<b class="fc">&nbsp;                .totalLecciones(leccionRepository.countByCurso_Id(c.getId()))</b>
+<b class="fc">&nbsp;                .leccionesActivas(leccionRepository.countByCurso_IdAndEstado(c.getId(), &quot;activa&quot;))</b>
+<b class="pc">&nbsp;                .pendientesParaPublicar(&quot;borrador&quot;.equals(c.getEstado()) ? cursoService.pendientesParaPublicar(c) : List.of())</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private LeccionResponse.Material aMaterial(MaterialContenido m) {
+<b class="nc">&nbsp;        List&lt;Recurso&gt; recursos = recursoRepository.findByMaterial_IdOrderByOrdenAsc(m.getId());</b>
+<b class="nc">&nbsp;        boolean conPrincipal = Set.of(&quot;video&quot;, &quot;laboratorio&quot;, &quot;juego&quot;, &quot;documento&quot;).contains(m.getTipo());</b>
+<b class="nc">&nbsp;        Recurso p = conPrincipal ? recursoPrincipal(m) : null;         // recurso principal del material</b>
+<b class="nc">&nbsp;        ArticuloCientifico a = &quot;articulo&quot;.equals(m.getTipo()) ? articuloRepository.findFirstByMaterial_Id(m.getId()).orElse(null) : null;</b>
+<b class="nc">&nbsp;        return LeccionResponse.Material.builder()</b>
+<b class="nc">&nbsp;                .id(m.getId()).nombre(m.getNombre()).tipo(m.getTipo()).descripcion(m.getDescripcion())</b>
+<b class="nc">&nbsp;                .orden(m.getOrden()).estado(m.getEstado())</b>
+<b class="nc">&nbsp;                .creadoPor(m.getDocente().getUsuario().getNombre() + &quot; &quot; + m.getDocente().getUsuario().getApellido())</b>
+<b class="nc">&nbsp;                .contenido(m.getContenido()).colorFondo(m.getColorFondo()).guia(m.getGuia())</b>
+<b class="nc">&nbsp;                .url(a != null ? a.getUrl() : (p != null &amp;&amp; &quot;activo&quot;.equals(p.getEstado()) ? archivoFirma.firmar(p.getUrl()) : null))</b>
+<b class="nc">&nbsp;                .proveedor(p != null ? p.getDescripcion() : null)</b>
+<b class="nc">&nbsp;                .duracionMin(p != null ? p.getDuracionMin() : null)</b>
+<b class="nc">&nbsp;                .autores(a != null ? a.getAutores() : null).revista(a != null ? a.getRevista() : null).doi(a != null ? a.getDoi() : null)</b>
+<b class="nc">&nbsp;                .recursos(recursos.stream().map(x -&gt; LeccionResponse.RecursoItem.builder()</b>
+<b class="nc">&nbsp;                        .id(x.getId()).nombre(x.getNombre()).descripcion(x.getDescripcion()).url(archivoFirma.firmar(x.getUrl()))</b>
+<b class="nc">&nbsp;                        .tipoRecurso(x.getTipoRecurso()).duracionMin(x.getDuracionMin()).nivelAcademico(x.getNivelAcademico())</b>
+<b class="nc">&nbsp;                        .tipoContenido(p != null &amp;&amp; x.getId().equals(p.getId()) ? &quot;primario&quot; : &quot;complementario&quot;)</b>
+<b class="nc">&nbsp;                        .orden(x.getOrden()).estado(x.getEstado()).build()).toList())</b>
+<b class="nc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Público para que el servicio de inscripciones (Fase 3) reutilice la misma conversión. */
+&nbsp;    public LeccionResponse aLeccion(Leccion l, boolean conContenido) {
+<b class="fc">&nbsp;        List&lt;LeccionResponse.Material&gt; materiales = !conContenido ? List.of() :</b>
+<b class="fc">&nbsp;                materialRepository.findByLeccion_IdOrderByOrdenAsc(l.getId()).stream().map(this::aMaterial).toList();</b>
+<b class="fc">&nbsp;        return LeccionResponse.builder()</b>
+<b class="fc">&nbsp;                .id(l.getId()).idCurso(l.getCurso().getId()).curso(l.getCurso().getNombre())</b>
+<b class="fc">&nbsp;                .nombre(l.getNombre()).descripcion(l.getDescripcion()).tipo(l.getTipo()).estado(l.getEstado())</b>
+<b class="fc">&nbsp;                .orden(l.getOrden()).imagenPortada(l.getImagenPortada())</b>
+<b class="fc">&nbsp;                .idPrerequisito(l.getPrerequisito() != null ? l.getPrerequisito().getId() : null)</b>
+<b class="fc">&nbsp;                .prerequisito(l.getPrerequisito() != null ? l.getPrerequisito().getNombre() : null)</b>
+<b class="fc">&nbsp;                .totalMateriales(materialRepository.countByLeccion_Id(l.getId()))</b>
+<b class="fc">&nbsp;                .materialesActivos(materialRepository.countByLeccion_IdAndEstado(l.getId(), &quot;activo&quot;))</b>
+<b class="fc">&nbsp;                .materiales(materiales)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

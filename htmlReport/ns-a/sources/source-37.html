@@ -1,0 +1,125 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ActualizarCursoRequest</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: ActualizarCursoRequest (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">ActualizarCursoRequest</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import jakarta.validation.constraints.*;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;import java.math.BigDecimal;
+&nbsp;
+&nbsp;/** Edición parcial: solo se actualizan los campos enviados. */
+&nbsp;@Data
+&nbsp;@NoArgsConstructor
+&nbsp;@AllArgsConstructor
+&nbsp;@Builder
+&nbsp;public class ActualizarCursoRequest {
+&nbsp;
+&nbsp;    @Size(max = 150, message = &quot;El nombre no puede superar 150 caracteres&quot;)
+&nbsp;    private String nombre;
+&nbsp;
+&nbsp;    private Integer idArea;
+&nbsp;
+&nbsp;    private Integer idGrado;
+&nbsp;
+&nbsp;    private String descripcion;
+&nbsp;
+&nbsp;    private String objetivos;
+&nbsp;
+&nbsp;    @DecimalMin(value = &quot;0.0&quot;, message = &quot;El precio no puede ser negativo&quot;)
+&nbsp;    @Digits(integer = 8, fraction = 2, message = &quot;El precio admite hasta 8 enteros y 2 decimales&quot;)
+&nbsp;    private BigDecimal precio;
+&nbsp;
+&nbsp;    @Min(value = 1, message = &quot;Los créditos deben ser mayores que 0&quot;)
+&nbsp;    @Max(value = 100, message = &quot;Los créditos no pueden superar 100&quot;)
+&nbsp;    private Integer creditos;
+&nbsp;
+&nbsp;    @Min(value = 1, message = &quot;Las horas estimadas deben ser mayores que 0&quot;)
+&nbsp;    @Max(value = 10000, message = &quot;Las horas estimadas no pueden superar 10000&quot;)
+&nbsp;    private Integer horasEstimadas;
+&nbsp;
+&nbsp;    /** Acceso por tiempo: meses para terminar desde que se activa la inscripción (12 si no se indica). */
+&nbsp;    @Min(value = 1, message = &quot;Los meses para terminar deben estar entre 1 y 36&quot;)
+&nbsp;    @Max(value = 36, message = &quot;Los meses para terminar deben estar entre 1 y 36&quot;)
+&nbsp;    private Integer mesesParaTerminar;
+&nbsp;
+&nbsp;    /** Meses de repaso (solo lectura) después de completar el curso (6 si no se indica; 0 = sin repaso). */
+&nbsp;    @Min(value = 0, message = &quot;Los meses de repaso deben estar entre 0 y 24&quot;)
+&nbsp;    @Max(value = 24, message = &quot;Los meses de repaso deben estar entre 0 y 24&quot;)
+&nbsp;    private Integer mesesRepaso;
+&nbsp;
+&nbsp;    @Size(max = 500, message = &quot;La URL de la portada no puede superar 500 caracteres&quot;)
+&nbsp;    @Pattern(regexp = &quot;^$|^https?://\\S+$&quot;, message = &quot;La portada debe ser una URL que empiece por http:// o https://&quot;)
+&nbsp;    private String imagenPortada;
+&nbsp;
+&nbsp;    /** Solo para colegios: fuera del catálogo abierto; se inscribe con el código del colegio. */
+&nbsp;    private Boolean soloInstitucional;
+&nbsp;
+&nbsp;    /** Id de USUARIO del nuevo docente titular. */
+&nbsp;    private Integer idDocenteTitular;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

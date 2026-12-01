@@ -1,0 +1,478 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > AuthServiceImpl</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service.impl</a>
+</div>
+
+<h1>Coverage Summary for Class: AuthServiceImpl (co.biolearn.service.impl)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">AuthServiceImpl</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (15/15)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    88,9%
+  </span>
+  <span class="absValue">
+    (48/54)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (164/164)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service.impl;
+&nbsp;
+&nbsp;import co.biolearn.dto.CambiarPasswordRequest;
+&nbsp;import co.biolearn.dto.CompletarInvitacionRequest;
+&nbsp;import co.biolearn.dto.InstitucionPublicaResponse;
+&nbsp;import co.biolearn.dto.LoginRequest;
+&nbsp;import co.biolearn.dto.LoginResponse;
+&nbsp;import co.biolearn.dto.MensajeResponse;
+&nbsp;import co.biolearn.dto.RecuperarPasswordRequest;
+&nbsp;import co.biolearn.dto.ReenviarVerificacionRequest;
+&nbsp;import co.biolearn.dto.RegistroEstudianteRequest;
+&nbsp;import co.biolearn.dto.RestablecerPasswordRequest;
+&nbsp;import co.biolearn.dto.UsuarioResponse;
+&nbsp;import co.biolearn.enums.EstadoEstudiante;
+&nbsp;import co.biolearn.enums.EstadoToken;
+&nbsp;import co.biolearn.enums.EstadoUsuario;
+&nbsp;import co.biolearn.enums.RolUsuario;
+&nbsp;import co.biolearn.exception.CredencialesInvalidasException;
+&nbsp;import co.biolearn.exception.CuentaNoVerificadaException;
+&nbsp;import co.biolearn.exception.RecursoNoEncontradoException;
+&nbsp;import co.biolearn.exception.SolicitudInvalidaException;
+&nbsp;import co.biolearn.model.AreaAcademica;
+&nbsp;import co.biolearn.model.Grado;
+&nbsp;import co.biolearn.model.Institucion;
+&nbsp;import co.biolearn.model.PerfilEstudiante;
+&nbsp;import co.biolearn.model.RecuperacionContrasena;
+&nbsp;import co.biolearn.model.Usuario;
+&nbsp;import co.biolearn.model.VerificacionCuenta;
+&nbsp;import co.biolearn.repository.AreaAcademicaRepository;
+&nbsp;import co.biolearn.repository.GradoRepository;
+&nbsp;import co.biolearn.repository.InstitucionRepository;
+&nbsp;import co.biolearn.repository.PerfilEstudianteRepository;
+&nbsp;import co.biolearn.repository.RecuperacionContrasenaRepository;
+&nbsp;import co.biolearn.repository.UsuarioRepository;
+&nbsp;import co.biolearn.security.CustomUserDetails;
+&nbsp;import co.biolearn.security.JwtUtil;
+&nbsp;import co.biolearn.service.AuthService;
+&nbsp;import co.biolearn.service.CorreoService;
+&nbsp;import co.biolearn.service.TokenVerificacionService;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import lombok.extern.slf4j.Slf4j;
+&nbsp;import org.springframework.security.authentication.AuthenticationManager;
+&nbsp;import org.springframework.security.authentication.BadCredentialsException;
+&nbsp;import org.springframework.security.authentication.DisabledException;
+&nbsp;import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+&nbsp;import org.springframework.security.crypto.password.PasswordEncoder;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;import org.springframework.transaction.annotation.Transactional;
+&nbsp;
+&nbsp;import java.security.SecureRandom;
+&nbsp;import java.text.Normalizer;
+&nbsp;import java.time.LocalDateTime;
+&nbsp;import java.util.UUID;
+&nbsp;
+<b class="fc">&nbsp;@Slf4j</b>
+&nbsp;@Service
+&nbsp;@RequiredArgsConstructor
+&nbsp;public class AuthServiceImpl implements AuthService {
+&nbsp;
+&nbsp;    private final UsuarioRepository usuarioRepository;
+&nbsp;    private final PerfilEstudianteRepository perfilEstudianteRepository;
+&nbsp;    private final InstitucionRepository institucionRepository;
+&nbsp;    private final GradoRepository gradoRepository;
+&nbsp;    private final AreaAcademicaRepository areaAcademicaRepository;
+&nbsp;    private final RecuperacionContrasenaRepository recuperacionRepository;
+&nbsp;    private final TokenVerificacionService tokenService;
+&nbsp;    private final CorreoService correoService;
+&nbsp;
+&nbsp;    private final PasswordEncoder passwordEncoder;
+&nbsp;    private final AuthenticationManager authenticationManager;
+&nbsp;    private final JwtUtil jwtUtil;
+&nbsp;
+&nbsp;    private static final int MINUTOS_EXPIRACION_RECUPERACION = 30;
+<b class="fc">&nbsp;    private static final SecureRandom RANDOM = new SecureRandom();</b>
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public LoginResponse login(LoginRequest request) {
+&nbsp;        try {
+<b class="fc">&nbsp;            authenticationManager.authenticate(</b>
+<b class="fc">&nbsp;                    new UsernamePasswordAuthenticationToken(request.getUsuario(), request.getContrasena())</b>
+&nbsp;            );
+&nbsp;        } catch (BadCredentialsException ex) {
+<b class="fc">&nbsp;            throw new CredencialesInvalidasException(&quot;Usuario o contraseña incorrectos&quot;);</b>
+&nbsp;        } catch (DisabledException ex) {
+&nbsp;            // DisabledException cubre &#39;pendiente&#39; e &#39;inactivo&#39;; se distinguen para dar el mensaje correcto.
+<b class="fc">&nbsp;            boolean pendiente = usuarioRepository.findByCorreoOrNombreUsuario(request.getUsuario(), request.getUsuario())</b>
+<b class="fc">&nbsp;                    .map(u -&gt; u.getEstado() == EstadoUsuario.pendiente)</b>
+<b class="fc">&nbsp;                    .orElse(false);</b>
+<b class="fc">&nbsp;            if (pendiente) {</b>
+<b class="fc">&nbsp;                throw new CuentaNoVerificadaException(</b>
+&nbsp;                        &quot;Tu cuenta aún no está activada. Usa el enlace de activación que recibiste por correo.&quot;);
+&nbsp;            }
+&nbsp;            throw ex; // inactivo → GlobalExceptionHandler responde 403 &quot;cuenta desactivada&quot;
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        Usuario usuario = usuarioRepository.findByCorreoOrNombreUsuario(request.getUsuario(), request.getUsuario())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new CredencialesInvalidasException(&quot;Usuario o contraseña incorrectos&quot;));</b>
+&nbsp;
+<b class="fc">&nbsp;        CustomUserDetails userDetails = new CustomUserDetails(usuario);</b>
+<b class="fc">&nbsp;        String token = jwtUtil.generarToken(userDetails, usuario.getId(), usuario.getTipoUsuario().name());</b>
+&nbsp;
+<b class="fc">&nbsp;        return LoginResponse.builder()</b>
+<b class="fc">&nbsp;                .token(token)</b>
+<b class="fc">&nbsp;                .tipo(&quot;Bearer&quot;)</b>
+<b class="fc">&nbsp;                .usuario(aUsuarioResponse(usuario))</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public UsuarioResponse registrarEstudiante(RegistroEstudianteRequest request) {
+<b class="fc">&nbsp;        String correo = request.getCorreo().trim().toLowerCase();</b>
+<b class="fc">&nbsp;        if (usuarioRepository.existsByCorreo(correo)) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Ya existe una cuenta registrada con ese correo&quot;);</b>
+&nbsp;        }
+&nbsp;
+&nbsp;        String nombreUsuario;
+<b class="pc">&nbsp;        if (request.getNombreUsuario() != null &amp;&amp; !request.getNombreUsuario().isBlank()) {</b>
+<b class="fc">&nbsp;            nombreUsuario = request.getNombreUsuario().trim();</b>
+<b class="fc">&nbsp;            if (usuarioRepository.existsByNombreUsuario(nombreUsuario)) {</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(&quot;Ese nombre de usuario ya está en uso, elige otro&quot;);</b>
+&nbsp;            }
+&nbsp;        } else {
+<b class="fc">&nbsp;            nombreUsuario = generarNombreUsuarioUnico(request.getNombre(), request.getApellido());</b>
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        Grado grado = gradoRepository.findById(request.getIdGrado())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El grado seleccionado no existe&quot;));</b>
+<b class="fc">&nbsp;        if (&quot;inactivo&quot;.equalsIgnoreCase(grado.getEstado())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;El grado seleccionado no está disponible&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        AreaAcademica area = areaAcademicaRepository.findById(request.getIdArea())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;El área académica seleccionada no existe&quot;));</b>
+<b class="fc">&nbsp;        if (&quot;inactivo&quot;.equalsIgnoreCase(area.getEstado())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;El área académica seleccionada no está disponible&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        Institucion institucion = null;</b>
+<b class="pc">&nbsp;        if (request.getCodigoInstitucion() != null &amp;&amp; !request.getCodigoInstitucion().isBlank()) {</b>
+<b class="fc">&nbsp;            institucion = buscarInstitucionDisponible(request.getCodigoInstitucion());</b>
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        Usuario usuario = Usuario.builder()</b>
+<b class="fc">&nbsp;                .nombre(request.getNombre().trim())</b>
+<b class="fc">&nbsp;                .apellido(request.getApellido().trim())</b>
+<b class="fc">&nbsp;                .nombreUsuario(nombreUsuario)</b>
+<b class="fc">&nbsp;                .correo(correo)</b>
+<b class="fc">&nbsp;                .contrasena(passwordEncoder.encode(request.getContrasena()))</b>
+<b class="fc">&nbsp;                .tipoUsuario(RolUsuario.estudiante)</b>
+<b class="fc">&nbsp;                .estado(EstadoUsuario.pendiente)</b>
+<b class="fc">&nbsp;                .build();</b>
+<b class="fc">&nbsp;        usuario = usuarioRepository.save(usuario);</b>
+&nbsp;
+<b class="fc">&nbsp;        PerfilEstudiante perfil = PerfilEstudiante.builder()</b>
+<b class="fc">&nbsp;                .usuario(usuario)</b>
+<b class="fc">&nbsp;                .institucion(institucion)</b>
+<b class="fc">&nbsp;                .grado(grado)</b>
+<b class="fc">&nbsp;                .area(area)</b>
+<b class="fc">&nbsp;                .estado(EstadoEstudiante.activo)</b>
+<b class="fc">&nbsp;                .build();</b>
+<b class="fc">&nbsp;        perfilEstudianteRepository.save(perfil);</b>
+&nbsp;
+<b class="fc">&nbsp;        tokenService.crearTokenActivacion(usuario, TokenVerificacionService.HORAS_VERIFICACION_ESTUDIANTE,</b>
+&nbsp;                &quot;activación de cuenta&quot;);
+&nbsp;
+<b class="fc">&nbsp;        return aUsuarioResponse(usuario);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public InstitucionPublicaResponse validarCodigoInstitucion(String codigo) {
+<b class="fc">&nbsp;        Institucion institucion = buscarInstitucionDisponible(codigo);</b>
+<b class="fc">&nbsp;        return InstitucionPublicaResponse.builder().nombre(institucion.getNombre()).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Código existente + institución activa + cupos disponibles. Usado al validar y al registrar. */
+&nbsp;    private Institucion buscarInstitucionDisponible(String codigo) {
+<b class="fc">&nbsp;        Institucion institucion = institucionRepository.findByCodigoAfiliacionIgnoreCase(codigo.trim())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SolicitudInvalidaException(</b>
+&nbsp;                        &quot;El código de institución no es válido. Verifícalo con tu colegio.&quot;));
+<b class="fc">&nbsp;        if (!&quot;activa&quot;.equalsIgnoreCase(institucion.getEstado())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Esta institución no está activa en este momento&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        Integer cupos = institucion.getCuposContratados();</b>
+<b class="fc">&nbsp;        if (cupos != null) {</b>
+<b class="fc">&nbsp;            long usados = perfilEstudianteRepository.countByInstitucion_IdAndEstado(institucion.getId(), EstadoEstudiante.activo);</b>
+<b class="fc">&nbsp;            if (usados &gt;= cupos) {</b>
+<b class="fc">&nbsp;                throw new SolicitudInvalidaException(</b>
+&nbsp;                        &quot;Tu institución no tiene cupos disponibles en este momento. Comunícate con tu colegio.&quot;);
+&nbsp;            }
+&nbsp;        }
+<b class="fc">&nbsp;        return institucion;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** nombre.apellido sin tildes ni símbolos; si ya existe, se agregan 3 dígitos aleatorios. */
+&nbsp;    private String generarNombreUsuarioUnico(String nombre, String apellido) {
+<b class="fc">&nbsp;        String base = normalizar(nombre) + &quot;.&quot; + normalizar(apellido);</b>
+<b class="pc">&nbsp;        if (base.length() &lt; 4) base = base + &quot;user&quot;;</b>
+<b class="pc">&nbsp;        if (base.length() &gt; 50) base = base.substring(0, 50);</b>
+<b class="fc">&nbsp;        String candidato = base;</b>
+<b class="fc">&nbsp;        int intentos = 0;</b>
+<b class="fc">&nbsp;        while (usuarioRepository.existsByNombreUsuario(candidato)) {</b>
+<b class="fc">&nbsp;            candidato = base + (100 + RANDOM.nextInt(900));</b>
+<b class="pc">&nbsp;            if (++intentos &gt; 20) candidato = base + UUID.randomUUID().toString().substring(0, 6);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return candidato;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static String normalizar(String texto) {
+<b class="fc">&nbsp;        String sinTildes = Normalizer.normalize(texto.trim().toLowerCase(), Normalizer.Form.NFD)</b>
+<b class="fc">&nbsp;                .replaceAll(&quot;\\p{M}&quot;, &quot;&quot;);</b>
+<b class="fc">&nbsp;        return sinTildes.replaceAll(&quot;[^a-z0-9]&quot;, &quot;&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public MensajeResponse solicitarRecuperacion(RecuperarPasswordRequest request, String ipSolicitud) {
+<b class="fc">&nbsp;        var usuarioOpt = usuarioRepository.findByCorreo(request.getCorreo().trim().toLowerCase());</b>
+<b class="fc">&nbsp;        if (usuarioOpt.isPresent()) {</b>
+<b class="fc">&nbsp;            Usuario usuario = usuarioOpt.get();</b>
+<b class="fc">&nbsp;            String token = UUID.randomUUID().toString();</b>
+<b class="fc">&nbsp;            RecuperacionContrasena recuperacion = RecuperacionContrasena.builder()</b>
+<b class="fc">&nbsp;                    .usuario(usuario)</b>
+<b class="fc">&nbsp;                    .token(token)</b>
+<b class="fc">&nbsp;                    .estado(EstadoToken.pendiente)</b>
+<b class="fc">&nbsp;                    .ipSolicitud(ipSolicitud)</b>
+<b class="fc">&nbsp;                    .expiraEn(LocalDateTime.now().plusMinutes(MINUTOS_EXPIRACION_RECUPERACION))</b>
+<b class="fc">&nbsp;                    .build();</b>
+<b class="fc">&nbsp;            recuperacionRepository.save(recuperacion);</b>
+&nbsp;
+<b class="fc">&nbsp;            log.info(&quot;Token de recuperación de contraseña para {} (expira en {} min): {}&quot;,</b>
+<b class="fc">&nbsp;                    usuario.getCorreo(), MINUTOS_EXPIRACION_RECUPERACION, token);</b>
+<b class="fc">&nbsp;            correoService.recuperacion(usuario.getCorreo(), usuario.getNombre(), token, MINUTOS_EXPIRACION_RECUPERACION);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return MensajeResponse.builder()</b>
+<b class="fc">&nbsp;                .mensaje(&quot;Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.&quot;)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public MensajeResponse restablecerPassword(RestablecerPasswordRequest request) {
+<b class="fc">&nbsp;        RecuperacionContrasena recuperacion = recuperacionRepository.findByToken(request.getToken())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new SolicitudInvalidaException(&quot;El enlace de recuperación no es válido&quot;));</b>
+&nbsp;
+<b class="fc">&nbsp;        if (recuperacion.getEstado() != EstadoToken.pendiente) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Este enlace ya fue utilizado o ya no es válido&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (recuperacion.getExpiraEn().isBefore(LocalDateTime.now())) {</b>
+<b class="fc">&nbsp;            recuperacion.setEstado(EstadoToken.expirado);</b>
+<b class="fc">&nbsp;            recuperacionRepository.save(recuperacion);</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;Este enlace expiró. Solicita uno nuevo.&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        Usuario usuario = recuperacion.getUsuario();</b>
+<b class="fc">&nbsp;        usuario.setContrasena(passwordEncoder.encode(request.getNuevaContrasena()));</b>
+<b class="fc">&nbsp;        usuarioRepository.save(usuario);</b>
+&nbsp;
+<b class="fc">&nbsp;        recuperacion.setEstado(EstadoToken.usado);</b>
+<b class="fc">&nbsp;        recuperacion.setUsadoEn(LocalDateTime.now());</b>
+<b class="fc">&nbsp;        recuperacionRepository.save(recuperacion);</b>
+&nbsp;
+<b class="fc">&nbsp;        return MensajeResponse.builder().mensaje(&quot;Tu contraseña se actualizó correctamente.&quot;).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public MensajeResponse cambiarPassword(String correo, CambiarPasswordRequest request) {
+<b class="fc">&nbsp;        Usuario usuario = usuarioRepository.findByCorreo(correo)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;Usuario no encontrado&quot;));</b>
+&nbsp;
+<b class="fc">&nbsp;        if (!passwordEncoder.matches(request.getContrasenaActual(), usuario.getContrasena())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;La contraseña actual no es correcta&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (!request.getNuevaContrasena().equals(request.getConfirmarContrasena())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;La nueva contraseña y su confirmación no coinciden&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        if (passwordEncoder.matches(request.getNuevaContrasena(), usuario.getContrasena())) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(&quot;La nueva contraseña debe ser diferente de la actual&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        usuario.setContrasena(passwordEncoder.encode(request.getNuevaContrasena()));</b>
+<b class="fc">&nbsp;        usuarioRepository.save(usuario);</b>
+&nbsp;        // Aviso por correo: si no fue la persona, sabe que debe recuperar su cuenta de inmediato.
+<b class="fc">&nbsp;        correoService.cambioContrasena(usuario.getCorreo(), usuario.getNombre());</b>
+&nbsp;
+<b class="fc">&nbsp;        return MensajeResponse.builder().mensaje(&quot;Tu contraseña se actualizó correctamente.&quot;).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public MensajeResponse verificarCuenta(String token) {
+<b class="fc">&nbsp;        VerificacionCuenta verificacion = tokenService.obtenerValido(token);</b>
+<b class="fc">&nbsp;        Usuario usuario = verificacion.getUsuario();</b>
+&nbsp;
+&nbsp;        // Un token de invitación de personal no puede usarse aquí: activaría la cuenta sin que la persona
+&nbsp;        // haya definido su contraseña. Ese flujo va por /completar-invitacion.
+<b class="fc">&nbsp;        if (usuario.getTipoUsuario() != RolUsuario.estudiante) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(</b>
+&nbsp;                    &quot;Este enlace corresponde a una invitación. Actívala definiendo tu contraseña.&quot;);
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        usuario.setEstado(EstadoUsuario.activo);</b>
+<b class="fc">&nbsp;        usuarioRepository.save(usuario);</b>
+<b class="fc">&nbsp;        tokenService.marcarUsado(verificacion);</b>
+&nbsp;
+<b class="fc">&nbsp;        return MensajeResponse.builder().mensaje(&quot;Tu cuenta quedó verificada. Ya puedes iniciar sesión.&quot;).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public MensajeResponse reenviarVerificacion(ReenviarVerificacionRequest request) {
+<b class="fc">&nbsp;        usuarioRepository.findByCorreo(request.getCorreo().trim().toLowerCase())</b>
+<b class="pc">&nbsp;                .filter(u -&gt; u.getTipoUsuario() == RolUsuario.estudiante &amp;&amp; u.getEstado() == EstadoUsuario.pendiente)</b>
+<b class="fc">&nbsp;                .ifPresent(u -&gt; tokenService.crearTokenActivacion(u,</b>
+&nbsp;                        TokenVerificacionService.HORAS_VERIFICACION_ESTUDIANTE, &quot;activación de cuenta (reenvío)&quot;));
+&nbsp;
+&nbsp;        // Respuesta idéntica exista o no la cuenta, para no revelar qué correos están registrados.
+<b class="fc">&nbsp;        return MensajeResponse.builder()</b>
+<b class="fc">&nbsp;                .mensaje(&quot;Si hay una cuenta pendiente de activación con ese correo, te enviamos un nuevo enlace.&quot;)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public MensajeResponse completarInvitacion(CompletarInvitacionRequest request) {
+<b class="fc">&nbsp;        VerificacionCuenta verificacion = tokenService.obtenerValido(request.getToken());</b>
+<b class="fc">&nbsp;        Usuario usuario = verificacion.getUsuario();</b>
+&nbsp;
+<b class="fc">&nbsp;        if (usuario.getTipoUsuario() == RolUsuario.estudiante) {</b>
+<b class="fc">&nbsp;            throw new SolicitudInvalidaException(</b>
+&nbsp;                    &quot;Este enlace corresponde a la verificación de una cuenta de estudiante, no a una invitación.&quot;);
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        usuario.setContrasena(passwordEncoder.encode(request.getContrasena()));</b>
+<b class="fc">&nbsp;        usuario.setEstado(EstadoUsuario.activo);</b>
+<b class="fc">&nbsp;        usuarioRepository.save(usuario);</b>
+<b class="fc">&nbsp;        tokenService.marcarUsado(verificacion);</b>
+&nbsp;
+<b class="fc">&nbsp;        return MensajeResponse.builder()</b>
+<b class="fc">&nbsp;                .mensaje(&quot;Tu cuenta quedó activada con la contraseña definida. Ya puedes iniciar sesión.&quot;)</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public UsuarioResponse obtenerUsuarioActual(String correo) {
+<b class="fc">&nbsp;        Usuario usuario = usuarioRepository.findByCorreo(correo)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;Usuario no encontrado&quot;));</b>
+<b class="fc">&nbsp;        return aUsuarioResponse(usuario);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private UsuarioResponse aUsuarioResponse(Usuario usuario) {
+<b class="fc">&nbsp;        return UsuarioResponse.builder()</b>
+<b class="fc">&nbsp;                .id(usuario.getId())</b>
+<b class="fc">&nbsp;                .nombre(usuario.getNombre())</b>
+<b class="fc">&nbsp;                .apellido(usuario.getApellido())</b>
+<b class="fc">&nbsp;                .nombreUsuario(usuario.getNombreUsuario())</b>
+<b class="fc">&nbsp;                .correo(usuario.getCorreo())</b>
+<b class="fc">&nbsp;                .rol(usuario.getTipoUsuario())</b>
+<b class="fc">&nbsp;                .estado(usuario.getEstado())</b>
+<b class="fc">&nbsp;                .build();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

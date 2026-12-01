@@ -1,0 +1,107 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ActividadService</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service</a>
+</div>
+
+<h1>Coverage Summary for Class: ActividadService (co.biolearn.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">ActividadService</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.model.Usuario;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Actividades de las lecciones (migración 012): el docente las crea, amplía el plazo para todo el curso o da
+&nbsp; * prórrogas individuales, y califica las entregas; el estudiante entrega un archivo y ve su nota y retroalimentación.
+&nbsp; */
+&nbsp;public interface ActividadService {
+&nbsp;
+&nbsp;    // ── docente (titular y colaboradores editan; invitados y Administrador consultan) ──
+&nbsp;    List&lt;ActividadResponse&gt; listarPorLeccion(Integer idLeccion, Usuario usuario);
+&nbsp;
+&nbsp;    ActividadResponse detalle(Integer idActividad, Usuario usuario);
+&nbsp;
+&nbsp;    ActividadResponse crear(Integer idLeccion, ActividadRequest request, Usuario usuario);
+&nbsp;
+&nbsp;    ActividadResponse actualizar(Integer idActividad, ActividadRequest request, Usuario usuario);
+&nbsp;
+&nbsp;    ActividadResponse cambiarEstado(Integer idActividad, String estado, Usuario usuario);
+&nbsp;
+&nbsp;    ActividadResponse ampliarPlazo(Integer idActividad, PlazoActividadRequest request, Usuario usuario);
+&nbsp;
+&nbsp;    ActividadResponse otorgarProrroga(Integer idActividad, ProrrogaActividadRequest request, Usuario usuario);
+&nbsp;
+&nbsp;    ActividadResponse quitarProrroga(Integer idActividad, Integer idEstudiante, Usuario usuario);
+&nbsp;
+&nbsp;    ActividadResponse calificar(Integer idEntrega, CalificarEntregaRequest request, Usuario usuario);
+&nbsp;
+&nbsp;    // ── estudiante ──
+&nbsp;    List&lt;ActividadResponse&gt; misActividades(Usuario usuario);
+&nbsp;
+&nbsp;    List&lt;ActividadResponse&gt; actividadesDelCurso(Integer idCurso, Usuario usuario);
+&nbsp;
+&nbsp;    ActividadResponse entregar(Integer idActividad, EntregaActividadRequest request, Usuario usuario);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

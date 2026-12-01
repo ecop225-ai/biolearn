@@ -1,0 +1,157 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > PasarelaPago</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service</a>
+</div>
+
+<h1>Coverage Summary for Class: PasarelaPago (co.biolearn.service)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+  <tr>
+    <td class="name">PasarelaPago$MockitoMock$C0yBbMAR</td>
+  </tr>
+  <tr>
+    <td class="name">PasarelaPago$MockitoMock$C0yBbMAR$auxiliary$7fGq76O1</td>
+  </tr>
+  <tr>
+    <td class="name">PasarelaPago$MockitoMock$C0yBbMAR$auxiliary$DiTuUUtV</td>
+  </tr>
+  <tr>
+    <td class="name">PasarelaPago$MockitoMock$YN3KxBcn</td>
+  </tr>
+  <tr>
+    <td class="name">PasarelaPago$MockitoMock$YN3KxBcn$auxiliary$lxRP99md</td>
+  </tr>
+  <tr>
+    <td class="name">PasarelaPago$MockitoMock$YN3KxBcn$auxiliary$Re3eNdET</td>
+  </tr>
+  <tr>
+    <td class="name">PasarelaPago$Resultado</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (3/3)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (3/3)
+  </span>
+</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (3/3)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (3/3)
+  </span>
+</td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service;
+&nbsp;
+&nbsp;import co.biolearn.dto.PagoPasarelaRequest;
+&nbsp;import co.biolearn.model.Pago;
+&nbsp;
+&nbsp;import java.math.BigDecimal;
+&nbsp;
+&nbsp;/**
+&nbsp; * Pasarela de pagos en línea. La implementación actual es una pasarela de pruebas (PasarelaPruebas);
+&nbsp; * para producción se agrega otra implementación (p. ej. Wompi) sin cambiar el servicio de pagos.
+&nbsp; */
+&nbsp;public interface PasarelaPago {
+&nbsp;
+&nbsp;    /** Cobra el pago con los datos del medio y devuelve el resultado de la transacción. */
+&nbsp;    Resultado cobrar(Pago pago, PagoPasarelaRequest datos);
+&nbsp;
+&nbsp;    /**
+&nbsp;     * Devuelve un valor al mismo medio con que se pagó (reverso a la tarjeta o al Nequi del pago).
+&nbsp;     * Pagos, Fase 2. Retorna la referencia de la devolución.
+&nbsp;     */
+&nbsp;    String reembolsar(Pago pago, BigDecimal monto);
+&nbsp;
+&nbsp;    /** Resultado de la pasarela: aprobado o rechazado, la referencia de la transacción y el motivo del rechazo. */
+<b class="fc">&nbsp;    record Resultado(boolean aprobado, String referencia, String motivo) {</b>
+<b class="fc">&nbsp;        public static Resultado aprobado(String referencia) { return new Resultado(true, referencia, null); }</b>
+<b class="fc">&nbsp;        public static Resultado rechazado(String referencia, String motivo) { return new Resultado(false, referencia, motivo); }</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

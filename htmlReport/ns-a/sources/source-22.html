@@ -1,0 +1,116 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > InstitucionResponse</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: InstitucionResponse (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">InstitucionResponse$RepresentanteResumen</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import lombok.AllArgsConstructor;
+&nbsp;import lombok.Builder;
+&nbsp;import lombok.Data;
+&nbsp;import lombok.NoArgsConstructor;
+&nbsp;
+&nbsp;import java.time.LocalDate;
+&nbsp;
+&nbsp;@Data
+&nbsp;@Builder
+&nbsp;@NoArgsConstructor
+&nbsp;@AllArgsConstructor
+&nbsp;public class InstitucionResponse {
+&nbsp;    private Integer id;
+&nbsp;    private String nombre;
+&nbsp;    private String nit;
+&nbsp;    private String rector;
+&nbsp;    private String direccion;
+&nbsp;    private String telefono;
+&nbsp;    private String correo;
+&nbsp;    private String codigoAfiliacion;
+&nbsp;    private Integer cuposContratados;
+&nbsp;    /** Estudiantes con perfil activo afiliados (calculado, no almacenado). */
+&nbsp;    private long cuposUsados;
+&nbsp;    /** null si la institución no tiene límite de cupos. */
+&nbsp;    private Integer cuposDisponibles;
+&nbsp;    private String estado;
+&nbsp;    private LocalDate fechaRegistro;
+&nbsp;    /** Representante activo; null si la institución no tiene. */
+&nbsp;    private RepresentanteResumen representante;
+&nbsp;
+&nbsp;    @Data
+&nbsp;    @Builder
+&nbsp;    @NoArgsConstructor
+&nbsp;    @AllArgsConstructor
+&nbsp;    public static class RepresentanteResumen {
+&nbsp;        private Integer idUsuario;
+&nbsp;        private String nombreCompleto;
+&nbsp;        private String correo;
+&nbsp;        private String cargo;
+&nbsp;        /** Estado de la cuenta del usuario (pendiente si aún no activó su invitación). */
+&nbsp;        private String estadoCuenta;
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

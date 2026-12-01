@@ -1,0 +1,109 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > CrearInstitucionRequest</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: CrearInstitucionRequest (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">CrearInstitucionRequest</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import jakarta.validation.constraints.Email;
+&nbsp;import jakarta.validation.constraints.Max;
+&nbsp;import jakarta.validation.constraints.Min;
+&nbsp;import jakarta.validation.constraints.NotBlank;
+&nbsp;import jakarta.validation.constraints.NotNull;
+&nbsp;import jakarta.validation.constraints.Pattern;
+&nbsp;import jakarta.validation.constraints.Size;
+&nbsp;import lombok.Data;
+&nbsp;
+&nbsp;/** El código de afiliación NO se recibe: lo genera el backend (8 caracteres, único). */
+&nbsp;@Data
+&nbsp;public class CrearInstitucionRequest {
+&nbsp;
+&nbsp;    @NotBlank(message = &quot;El nombre es obligatorio&quot;)
+&nbsp;    @Size(max = 200, message = &quot;El nombre admite máximo 200 caracteres&quot;)
+&nbsp;    private String nombre;
+&nbsp;
+&nbsp;    @NotBlank(message = &quot;El NIT es obligatorio&quot;)
+&nbsp;    @Pattern(regexp = &quot;^[0-9.\\-]{5,20}$&quot;, message = &quot;El NIT solo admite números, puntos y guiones (5 a 20 caracteres)&quot;)
+&nbsp;    private String nit;
+&nbsp;
+&nbsp;    @Size(max = 200, message = &quot;El nombre del rector admite máximo 200 caracteres&quot;)
+&nbsp;    private String rector;
+&nbsp;
+&nbsp;    @Size(max = 300, message = &quot;La dirección admite máximo 300 caracteres&quot;)
+&nbsp;    private String direccion;
+&nbsp;
+&nbsp;    @Size(max = 20, message = &quot;El teléfono admite máximo 20 caracteres&quot;)
+&nbsp;    private String telefono;
+&nbsp;
+&nbsp;    @Email(message = &quot;El correo no tiene un formato válido&quot;)
+&nbsp;    @Size(max = 150, message = &quot;El correo admite máximo 150 caracteres&quot;)
+&nbsp;    private String correo;
+&nbsp;
+&nbsp;    @NotNull(message = &quot;Los cupos contratados son obligatorios&quot;)
+&nbsp;    @Min(value = 1, message = &quot;Debe contratar al menos 1 cupo&quot;)
+&nbsp;    @Max(value = 65535, message = &quot;Los cupos admiten máximo 65535&quot;)
+&nbsp;    private Integer cuposContratados;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

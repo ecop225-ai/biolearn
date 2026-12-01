@@ -1,0 +1,223 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ContenidoCursoController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: ContenidoCursoController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ContenidoCursoController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/12)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/12)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.security.CustomUserDetails;
+&nbsp;import co.biolearn.service.ContenidoCursoService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.security.core.annotation.AuthenticationPrincipal;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Contenido de los cursos (Fase 2): lecciones, materiales y recursos.
+&nbsp; * Lectura: docentes del curso (cualquier rol) y Administrador. Edición: titular y colaboradores.
+&nbsp; * Nada se borra: se cambia el estado.
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;@Tag(name = &quot;Contenido de cursos&quot;, description = &quot;Lecciones, materiales y recursos de un curso&quot;)
+&nbsp;public class ContenidoCursoController {
+&nbsp;
+&nbsp;    private final ContenidoCursoService servicio;
+&nbsp;
+&nbsp;    // ── lecciones ──
+&nbsp;    @GetMapping(&quot;/cursos/{idCurso}/lecciones&quot;)
+&nbsp;    @PreAuthorize(&quot;hasAnyRole(&#39;DOCENTE&#39;,&#39;ADMIN&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Lista las lecciones del curso en orden (docentes del curso y Administrador)&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;LeccionResponse&gt;&gt; listar(@PathVariable Integer idCurso, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.listarLecciones(idCurso, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/cursos/{idCurso}/lecciones&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Crea una lección en borrador al final del orden (titular y colaboradores)&quot;)
+&nbsp;    public ResponseEntity&lt;LeccionResponse&gt; crear(@PathVariable Integer idCurso, @Valid @RequestBody LeccionRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED).body(servicio.crearLeccion(idCurso, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PutMapping(&quot;/cursos/{idCurso}/lecciones/orden&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Reordena las lecciones: envía los ids de todas las lecciones no archivadas en el nuevo orden&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;LeccionResponse&gt;&gt; reordenar(@PathVariable Integer idCurso, @Valid @RequestBody OrdenLeccionesRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.reordenarLecciones(idCurso, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/lecciones/{id}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasAnyRole(&#39;DOCENTE&#39;,&#39;ADMIN&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Detalle de la lección con sus materiales y recursos (vista previa)&quot;)
+&nbsp;    public ResponseEntity&lt;LeccionResponse&gt; detalle(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.detalleLeccion(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/lecciones/{id}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Edita la lección (idPrerequisito = 0 quita el prerrequisito)&quot;)
+&nbsp;    public ResponseEntity&lt;LeccionResponse&gt; actualizar(@PathVariable Integer id, @Valid @RequestBody LeccionRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.actualizarLeccion(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/lecciones/{id}/estado&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Cambia el estado: activa (exige material activo), inactiva, archivada o borrador&quot;)
+&nbsp;    public ResponseEntity&lt;LeccionResponse&gt; estadoLeccion(@PathVariable Integer id, @Valid @RequestBody CambiarEstadoRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.cambiarEstadoLeccion(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── materiales ──
+&nbsp;    @PostMapping(&quot;/lecciones/{id}/materiales&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Agrega un material a la lección (lectura, video, laboratorio, juego, documento o articulo)&quot;)
+&nbsp;    public ResponseEntity&lt;LeccionResponse&gt; crearMaterial(@PathVariable Integer id, @Valid @RequestBody MaterialRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED).body(servicio.crearMaterial(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/materiales/{id}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Edita un material&quot;)
+&nbsp;    public ResponseEntity&lt;LeccionResponse&gt; actualizarMaterial(@PathVariable Integer id, @Valid @RequestBody MaterialRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.actualizarMaterial(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/materiales/{id}/estado&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Cambia el estado del material: activo, inactivo o archivado&quot;)
+&nbsp;    public ResponseEntity&lt;LeccionResponse&gt; estadoMaterial(@PathVariable Integer id, @Valid @RequestBody CambiarEstadoRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.cambiarEstadoMaterial(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── recursos ──
+&nbsp;    @PostMapping(&quot;/materiales/{id}/recursos&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Agrega un recurso al material (los videos deben ser de YouTube y se convierten al formato para embeber)&quot;)
+&nbsp;    public ResponseEntity&lt;LeccionResponse&gt; crearRecurso(@PathVariable Integer id, @Valid @RequestBody RecursoRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED).body(servicio.crearRecurso(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/recursos/{id}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Edita un recurso&quot;)
+&nbsp;    public ResponseEntity&lt;LeccionResponse&gt; actualizarRecurso(@PathVariable Integer id, @Valid @RequestBody RecursoRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.actualizarRecurso(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/recursos/{id}/estado&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;DOCENTE&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Cambia el estado del recurso: activo o inactivo&quot;)
+&nbsp;    public ResponseEntity&lt;LeccionResponse&gt; estadoRecurso(@PathVariable Integer id, @Valid @RequestBody CambiarEstadoRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.cambiarEstadoRecurso(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

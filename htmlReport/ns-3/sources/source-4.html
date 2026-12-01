@@ -1,0 +1,235 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > CatalogoController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: CatalogoController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">CatalogoController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/12)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/12)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.AreaRequest;
+&nbsp;import co.biolearn.dto.AreaResponse;
+&nbsp;import co.biolearn.dto.CambiarEstadoRequest;
+&nbsp;import co.biolearn.dto.GradoRequest;
+&nbsp;import co.biolearn.dto.GradoResponse;
+&nbsp;import co.biolearn.service.CatalogoService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Catálogos de grados y áreas académicas.
+&nbsp; * - GET /api/catalogos/grados y /areas: PÚBLICOS, solo registros activos (los usa el formulario de registro).
+&nbsp; * - /api/catalogos/admin/**: exclusivos del Administrador (incluyen inactivos, crear, editar, cambiar estado).
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api/catalogos&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@Tag(name = &quot;Catálogos&quot;, description = &quot;Grados y áreas académicas: listados públicos para el registro y administración exclusiva del Administrador&quot;)
+&nbsp;public class CatalogoController {
+&nbsp;
+&nbsp;    private final CatalogoService catalogoService;
+&nbsp;
+&nbsp;    // ── Públicos ────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @GetMapping(&quot;/grados&quot;)
+&nbsp;    @Operation(summary = &quot;Lista los grados activos, ordenados (público)&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;GradoResponse&gt;&gt; gradosActivos() {
+<b class="nc">&nbsp;        return ResponseEntity.ok(catalogoService.listarGrados(true));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/areas&quot;)
+&nbsp;    @Operation(summary = &quot;Lista las áreas académicas activas (público)&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;AreaResponse&gt;&gt; areasActivas() {
+<b class="nc">&nbsp;        return ResponseEntity.ok(catalogoService.listarAreas(true));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── Administración: grados ──────────────────────────────────────────────
+&nbsp;
+&nbsp;    @GetMapping(&quot;/admin/grados&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    @Operation(summary = &quot;Lista todos los grados, incluidos los inactivos (Administrador)&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;GradoResponse&gt;&gt; todosLosGrados() {
+<b class="nc">&nbsp;        return ResponseEntity.ok(catalogoService.listarGrados(false));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/admin/grados/{id}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    @Operation(summary = &quot;Consulta el detalle de un grado, con los estudiantes que lo tienen asignado (Administrador)&quot;)
+&nbsp;    public ResponseEntity&lt;GradoResponse&gt; obtenerGrado(@PathVariable Integer id) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(catalogoService.obtenerGrado(id));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/admin/grados&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    @Operation(summary = &quot;Crea un grado: nombre, nivel (primaria, secundaria o media) y orden son obligatorios (Administrador)&quot;)
+&nbsp;    public ResponseEntity&lt;GradoResponse&gt; crearGrado(@Valid @RequestBody GradoRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED).body(catalogoService.crearGrado(request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/admin/grados/{id}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    @Operation(summary = &quot;Edita un grado; solo se actualizan los campos enviados (Administrador)&quot;)
+&nbsp;    public ResponseEntity&lt;GradoResponse&gt; actualizarGrado(@PathVariable Integer id, @Valid @RequestBody GradoRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(catalogoService.actualizarGrado(id, request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/admin/grados/{id}/estado&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    @Operation(summary = &quot;Activa o inactiva un grado (Administrador)&quot;)
+&nbsp;    public ResponseEntity&lt;GradoResponse&gt; cambiarEstadoGrado(@PathVariable Integer id, @Valid @RequestBody CambiarEstadoRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(catalogoService.cambiarEstadoGrado(id, request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── Administración: áreas ───────────────────────────────────────────────
+&nbsp;
+&nbsp;    @GetMapping(&quot;/admin/areas&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    @Operation(summary = &quot;Lista todas las áreas académicas, incluidas las inactivas (Administrador)&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;AreaResponse&gt;&gt; todasLasAreas() {
+<b class="nc">&nbsp;        return ResponseEntity.ok(catalogoService.listarAreas(false));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/admin/areas/{id}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    @Operation(summary = &quot;Consulta el detalle de un área académica, con los estudiantes que la tienen asignada (Administrador)&quot;)
+&nbsp;    public ResponseEntity&lt;AreaResponse&gt; obtenerArea(@PathVariable Integer id) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(catalogoService.obtenerArea(id));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/admin/areas&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    @Operation(summary = &quot;Crea un área académica (Administrador)&quot;)
+&nbsp;    public ResponseEntity&lt;AreaResponse&gt; crearArea(@Valid @RequestBody AreaRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED).body(catalogoService.crearArea(request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/admin/areas/{id}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    @Operation(summary = &quot;Edita un área académica (Administrador)&quot;)
+&nbsp;    public ResponseEntity&lt;AreaResponse&gt; actualizarArea(@PathVariable Integer id, @Valid @RequestBody AreaRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(catalogoService.actualizarArea(id, request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/admin/areas/{id}/estado&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;    @SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;    @Operation(summary = &quot;Activa o inactiva un área académica (Administrador)&quot;)
+&nbsp;    public ResponseEntity&lt;AreaResponse&gt; cambiarEstadoArea(@PathVariable Integer id, @Valid @RequestBody CambiarEstadoRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(catalogoService.cambiarEstadoArea(id, request));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

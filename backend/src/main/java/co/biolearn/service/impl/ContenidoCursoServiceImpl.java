@@ -448,7 +448,7 @@ public class ContenidoCursoServiceImpl implements ContenidoCursoService {
     // ── permisos ────────────────────────────────────────────────────────────
 
     /** titular, colaborador o invitado (asignación activa), o null si el usuario no pertenece al curso. */
-    String rolEnCurso(Curso curso, Usuario usuario) {
+    public String rolEnCurso(Curso curso, Usuario usuario) {
         if (usuario.getTipoUsuario() != RolUsuario.docente) return null;
         return perfilDocenteRepository.findByUsuario_Id(usuario.getId())
                 .flatMap(d -> cursoDocenteRepository.findByCurso_IdAndDocente_Id(curso.getId(), d.getId()))

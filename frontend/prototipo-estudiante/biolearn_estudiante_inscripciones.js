@@ -415,6 +415,7 @@ function renderCursoDetalle(cont) {
 }
 
 function renderLeccionDetalle(cont) {
+  EST_ACT_LECCION_ID = null;
   cont.innerHTML = '<button class="btn btn-ghost" onclick="volverALecciones()" style="margin-bottom:16px">← Volver a lecciones</button><div id="est-leccion">Cargando...</div>';
   pedirApiEst('GET', '/api/estudiante/lecciones/' + LECCION_ACTIVA).then(l => { EST_LECCION = l; pintarLeccionEst(); })
     .catch(err => {
@@ -429,7 +430,9 @@ function pintarLeccionEst() {
     '<div class="card mb-14" id="est-leccion-progreso">' + progresoLeccionHTML(l) + '</div>';
   if (!l.materiales.length) html += '<div class="empty-state">Esta lección todavía no tiene contenido publicado.</div>';
   l.materiales.forEach(x => { html += materialCardHTML(x); });
+  html += htmlActividadesLeccionEst();
   document.getElementById('est-leccion').innerHTML = html;
+  if (EST_ACT_LECCION_ID === l.id) pintarActividadesLeccionEst(); else { EST_ACT_LECCION_ID = l.id; cargarActividadesLeccionEst(l); }
   conectarSeguimientoEst();
 }
 

@@ -1,0 +1,192 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > EstudiantePagoController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: EstudiantePagoController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">EstudiantePagoController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/9)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/9)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.security.CustomUserDetails;
+&nbsp;import co.biolearn.service.FinanzasService;
+&nbsp;import co.biolearn.service.PagoService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.security.core.annotation.AuthenticationPrincipal;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/** Pagos del estudiante (Módulo de Pagos, Fase 1): carrito, checkout, pasarela de pruebas, comprobante, mis pagos y facturas. */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api/estudiante&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;@PreAuthorize(&quot;hasRole(&#39;ESTUDIANTE&#39;)&quot;)
+&nbsp;@Tag(name = &quot;Estudiante: pagos&quot;, description = &quot;Carrito, pago en línea o por transferencia, mis pagos y facturas&quot;)
+&nbsp;public class EstudiantePagoController {
+&nbsp;
+&nbsp;    private final PagoService servicio;
+&nbsp;    private final FinanzasService finanzas;
+&nbsp;
+&nbsp;    @GetMapping(&quot;/carrito&quot;)
+&nbsp;    @Operation(summary = &quot;Cursos pendientes de pago listos para pagar, con el total, y los que ya tienen un pago en proceso&quot;)
+&nbsp;    public ResponseEntity&lt;CarritoResponse&gt; carrito(@AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.carrito(u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/pagos&quot;)
+&nbsp;    @Operation(summary = &quot;Crea el pago de los cursos elegidos (medio: tarjeta, pse, nequi o transferencia); queda pendiente&quot;)
+&nbsp;    public ResponseEntity&lt;PagoResponse&gt; crear(@Valid @RequestBody CrearPagoRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED).body(servicio.crearPago(request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/pagos/{id}/pasarela&quot;)
+&nbsp;    @Operation(summary = &quot;Paga en la pasarela de pruebas. Tarjeta 4242424242424242 aprueba y 4111111111111111 rechaza; &quot;
+&nbsp;            + &quot;Nequi 3991111111 aprueba y 3992222222 rechaza; PSE banco 1 aprueba y 2 rechaza&quot;)
+&nbsp;    public ResponseEntity&lt;PagoResponse&gt; pasarela(@PathVariable Integer id, @RequestBody(required = false) PagoPasarelaRequest datos,
+&nbsp;                                                 @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.pagarEnPasarela(id, datos, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PutMapping(&quot;/pagos/{id}/comprobante&quot;)
+&nbsp;    @Operation(summary = &quot;Adjunta el comprobante de una transferencia (URL devuelta por POST /api/archivos)&quot;)
+&nbsp;    public ResponseEntity&lt;PagoResponse&gt; comprobante(@PathVariable Integer id, @Valid @RequestBody ComprobanteRequest request,
+&nbsp;                                                    @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.adjuntarComprobante(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/pagos/{id}/cancelacion&quot;)
+&nbsp;    @Operation(summary = &quot;Cancela un pago pendiente; los cursos vuelven al carrito&quot;)
+&nbsp;    public ResponseEntity&lt;PagoResponse&gt; cancelar(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.cancelar(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/pagos&quot;)
+&nbsp;    @Operation(summary = &quot;Mis pagos, del más reciente al más antiguo&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;PagoResponse&gt;&gt; mios(@AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.misPagos(u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/pagos/{id}&quot;)
+&nbsp;    @Operation(summary = &quot;Detalle de uno de mis pagos&quot;)
+&nbsp;    public ResponseEntity&lt;PagoResponse&gt; mio(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.miPago(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/facturas/{id}&quot;)
+&nbsp;    @Operation(summary = &quot;Una de mis facturas&quot;)
+&nbsp;    public ResponseEntity&lt;FacturaResponse&gt; factura(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.miFactura(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/datos-recaudo&quot;)
+&nbsp;    @Operation(summary = &quot;Cuenta bancaria y Nequi vigentes donde transferir (Pagos, Fase 3)&quot;)
+&nbsp;    public ResponseEntity&lt;DatosRecaudoResponse&gt; datosRecaudo() {
+<b class="nc">&nbsp;        return ResponseEntity.ok(finanzas.recaudoVigente());</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,184 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ActividadResponse</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: ActividadResponse (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">ActividadResponse$CambioPlazo</td>
+  </tr>
+  <tr>
+    <td class="name">ActividadResponse$Entrega</td>
+  </tr>
+  <tr>
+    <td class="name">ActividadResponse$Prorroga</td>
+  </tr>
+  <tr>
+    <td class="name">ActividadResponse$Seguimiento</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;import java.math.BigDecimal;
+&nbsp;import java.time.LocalDateTime;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Actividad para el docente (con entregas, prórrogas, historial de plazos y seguimiento por estudiante) o para
+&nbsp; * el estudiante (con su fecha límite propia, si puede entregar y su entrega). Los campos que no aplican van en null.
+&nbsp; */
+&nbsp;@Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;public class ActividadResponse {
+&nbsp;    private Integer id;
+&nbsp;    private Integer idLeccion;
+&nbsp;    private String leccion;
+&nbsp;    private Integer idCurso;
+&nbsp;    private String curso;
+&nbsp;    private String nombre;
+&nbsp;    private String descripcion;
+&nbsp;    private String instrucciones;
+&nbsp;    private String tipo;
+&nbsp;    private LocalDateTime fechaDisponible;
+&nbsp;    private LocalDateTime fechaLimite;
+&nbsp;    private Boolean permiteEntregaTardia;
+&nbsp;    private BigDecimal puntajeMaximo;
+&nbsp;    private String estado;
+&nbsp;    private String archivoReferenciaUrl;
+&nbsp;    private String archivoReferenciaNombre;
+&nbsp;    private String creadaPor;
+&nbsp;
+&nbsp;    // ── docente ──
+&nbsp;    private Long totalEntregas;
+&nbsp;    private Long sinCalificar;
+&nbsp;    private Boolean plazoAmpliado;
+&nbsp;    private List&lt;Entrega&gt; entregas;
+&nbsp;    private List&lt;Prorroga&gt; prorrogas;
+&nbsp;    private List&lt;CambioPlazo&gt; cambiosPlazo;
+&nbsp;    private List&lt;Seguimiento&gt; estudiantes;
+&nbsp;
+&nbsp;    // ── estudiante ──
+&nbsp;    /** Fecha límite que aplica al estudiante: su prórroga o la general. */
+&nbsp;    private LocalDateTime miFechaLimite;
+&nbsp;    private Prorroga miProrroga;
+&nbsp;    private Boolean disponible;
+&nbsp;    private Boolean vencida;
+&nbsp;    private Boolean puedeEntregar;
+&nbsp;    /** Por qué no puede entregar (vacío si puede). */
+&nbsp;    private String motivoNoEntrega;
+&nbsp;    private Entrega miEntrega;
+&nbsp;
+&nbsp;    @Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;    public static class Entrega {
+&nbsp;        private Integer id;
+&nbsp;        private Integer idEstudiante;
+&nbsp;        private String estudiante;
+&nbsp;        private String archivoUrl;
+&nbsp;        private String nombreArchivo;
+&nbsp;        private String tipoArchivo;
+&nbsp;        private Integer tamanioKb;
+&nbsp;        private String comentarioEstudiante;
+&nbsp;        private Boolean esTardia;
+&nbsp;        private LocalDateTime fechaEntrega;
+&nbsp;        private String estado;
+&nbsp;        private BigDecimal calificacion;
+&nbsp;        private String comentarioRevisor;
+&nbsp;        private String sugerencias;
+&nbsp;        private LocalDateTime fechaRevision;
+&nbsp;        private String revisor;
+&nbsp;    }
+&nbsp;
+&nbsp;    @Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;    public static class Prorroga {
+&nbsp;        private Integer idEstudiante;
+&nbsp;        private String estudiante;
+&nbsp;        private LocalDateTime fechaLimite;
+&nbsp;        private String motivo;
+&nbsp;        private String otorgadaPor;
+&nbsp;        private LocalDateTime actualizadaEn;
+&nbsp;    }
+&nbsp;
+&nbsp;    @Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;    public static class CambioPlazo {
+&nbsp;        private LocalDateTime fechaAnterior;
+&nbsp;        private LocalDateTime fechaNueva;
+&nbsp;        private String motivo;
+&nbsp;        private String docente;
+&nbsp;        private LocalDateTime cambiadoEn;
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Fila de seguimiento: cada estudiante con acceso al curso, su fecha límite y el estado de su entrega. */
+&nbsp;    @Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;    public static class Seguimiento {
+&nbsp;        private Integer idEstudiante;
+&nbsp;        private String estudiante;
+&nbsp;        private String correo;
+&nbsp;        private LocalDateTime fechaLimite;
+&nbsp;        private Boolean conProrroga;
+&nbsp;        /** sin_entregar, entregada, revisada, devuelta o rechazada. */
+&nbsp;        private String estadoEntrega;
+&nbsp;        private BigDecimal calificacion;
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

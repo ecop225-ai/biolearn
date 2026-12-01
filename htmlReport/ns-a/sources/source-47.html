@@ -1,0 +1,98 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ActualizarUsuarioRequest</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: ActualizarUsuarioRequest (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">ActualizarUsuarioRequest</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import lombok.Data;
+&nbsp;
+&nbsp;/**
+&nbsp; * Edición de un usuario ya existente, exclusiva del Administrador.
+&nbsp; * A propósito NO incluye correo, nombreUsuario ni rol:
+&nbsp; * - correo: cambiarlo sin reverificación sería un hueco de seguridad.
+&nbsp; * - rol: cambiar de rol implica borrar un perfil y crear otro; no es una simple edición.
+&nbsp; * Todos los campos son opcionales — solo se actualiza lo que venga distinto de null.
+&nbsp; */
+&nbsp;@Data
+&nbsp;public class ActualizarUsuarioRequest {
+&nbsp;
+&nbsp;    private String nombre;
+&nbsp;    private String apellido;
+&nbsp;    private String telefono;
+&nbsp;    private String direccion;
+&nbsp;    private String ciudad;
+&nbsp;    private String docIdentidad;
+&nbsp;
+&nbsp;    // Específico de Docente
+&nbsp;    private String especialidad;
+&nbsp;
+&nbsp;    // Específico de Contador
+&nbsp;    private String rolContador;
+&nbsp;
+&nbsp;    // Específico de Supervisor
+&nbsp;    private String cargo;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

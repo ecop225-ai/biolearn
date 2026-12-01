@@ -1,0 +1,169 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ContenidoHtmlSanitizer</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service</a>
+</div>
+
+<h1>Coverage Summary for Class: ContenidoHtmlSanitizer (co.biolearn.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ContenidoHtmlSanitizer</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (2/2)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    87,5%
+  </span>
+  <span class="absValue">
+    (14/16)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (23/23)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service;
+&nbsp;
+&nbsp;import org.jsoup.Jsoup;
+&nbsp;import org.jsoup.nodes.Document;
+&nbsp;import org.jsoup.nodes.Element;
+&nbsp;import org.jsoup.safety.Safelist;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Locale;
+&nbsp;
+&nbsp;/**
+&nbsp; * Limpia el HTML que escriben los docentes con el editor enriquecido antes de guardarlo y mostrarlo a los
+&nbsp; * estudiantes (recomendación de la Fase 2). Conserva el formato del editor (estilos, tablas, imágenes, bloques)
+&nbsp; * y los videos de proveedores conocidos; elimina scripts, eventos (onclick…), enlaces javascript: y cualquier
+&nbsp; * iframe de otro origen.
+&nbsp; */
+&nbsp;public final class ContenidoHtmlSanitizer {
+&nbsp;
+&nbsp;    /** Proveedores cuyos reproductores se pueden incrustar en las lecturas. */
+<b class="fc">&nbsp;    static final List&lt;String&gt; IFRAMES_PERMITIDOS = List.of(</b>
+&nbsp;            &quot;https://www.youtube.com/embed/&quot;, &quot;https://www.youtube-nocookie.com/embed/&quot;, &quot;https://player.vimeo.com/video/&quot;,
+&nbsp;            &quot;https://wordwall.net/&quot;, &quot;https://view.genial.ly/&quot;, &quot;https://phet.colorado.edu/&quot;);
+&nbsp;
+<b class="fc">&nbsp;    private static final Safelist LISTA = Safelist.relaxed()</b>
+<b class="fc">&nbsp;            .addTags(&quot;span&quot;, &quot;div&quot;, &quot;hr&quot;, &quot;figure&quot;, &quot;figcaption&quot;, &quot;u&quot;, &quot;s&quot;, &quot;strike&quot;, &quot;font&quot;, &quot;iframe&quot;, &quot;mark&quot;)</b>
+<b class="fc">&nbsp;            .addAttributes(&quot;:all&quot;, &quot;style&quot;, &quot;class&quot;, &quot;align&quot;)</b>
+<b class="fc">&nbsp;            .addAttributes(&quot;font&quot;, &quot;color&quot;, &quot;face&quot;, &quot;size&quot;)</b>
+<b class="fc">&nbsp;            .addAttributes(&quot;td&quot;, &quot;colspan&quot;, &quot;rowspan&quot;, &quot;width&quot;)</b>
+<b class="fc">&nbsp;            .addAttributes(&quot;th&quot;, &quot;colspan&quot;, &quot;rowspan&quot;, &quot;width&quot;)</b>
+<b class="fc">&nbsp;            .addAttributes(&quot;iframe&quot;, &quot;src&quot;, &quot;width&quot;, &quot;height&quot;, &quot;allow&quot;, &quot;allowfullscreen&quot;, &quot;frameborder&quot;, &quot;title&quot;)</b>
+<b class="fc">&nbsp;            .addProtocols(&quot;img&quot;, &quot;src&quot;, &quot;http&quot;, &quot;https&quot;, &quot;data&quot;)</b>
+<b class="fc">&nbsp;            .addProtocols(&quot;iframe&quot;, &quot;src&quot;, &quot;https&quot;)</b>
+<b class="fc">&nbsp;            .preserveRelativeLinks(true);</b>
+&nbsp;
+&nbsp;    private ContenidoHtmlSanitizer() { }
+&nbsp;
+&nbsp;    public static String limpiar(String html) {
+<b class="fc">&nbsp;        if (html == null || html.isBlank()) return html;</b>
+<b class="fc">&nbsp;        Document.OutputSettings salida = new Document.OutputSettings().prettyPrint(false);</b>
+<b class="fc">&nbsp;        String limpio = Jsoup.clean(html, &quot;http://localhost&quot;, LISTA, salida);</b>
+<b class="fc">&nbsp;        Document doc = Jsoup.parseBodyFragment(limpio);</b>
+<b class="fc">&nbsp;        doc.outputSettings(salida);</b>
+<b class="fc">&nbsp;        for (Element iframe : doc.select(&quot;iframe&quot;)) {</b>
+<b class="fc">&nbsp;            String src = iframe.attr(&quot;src&quot;);</b>
+<b class="fc">&nbsp;            if (IFRAMES_PERMITIDOS.stream().noneMatch(src::startsWith)) iframe.remove();</b>
+&nbsp;        }
+<b class="fc">&nbsp;        for (Element el : doc.select(&quot;[style]&quot;)) {</b>
+<b class="fc">&nbsp;            String estilo = el.attr(&quot;style&quot;).toLowerCase(Locale.ROOT);</b>
+<b class="pc">&nbsp;            if (estilo.contains(&quot;javascript:&quot;) || estilo.contains(&quot;expression(&quot;) || estilo.contains(&quot;url(&quot;)) el.removeAttr(&quot;style&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return doc.body().html();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

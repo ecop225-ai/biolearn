@@ -1,0 +1,90 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > EntregaActividadRequest</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: EntregaActividadRequest (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">EntregaActividadRequest</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import jakarta.validation.constraints.*;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;/** Entrega del estudiante: el archivo ya subido con POST /api/archivos (PDF, PNG o JPG de máximo 10 MB). */
+&nbsp;@Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;public class EntregaActividadRequest {
+&nbsp;
+&nbsp;    @NotBlank(message = &quot;Adjunta el archivo de tu entrega&quot;)
+&nbsp;    @Pattern(regexp = &quot;^/api/archivos/[0-9a-f-]{36}\\.(pdf|png|jpg)(\\?.*)?$&quot;, message = &quot;El archivo debe estar subido a la plataforma (PDF, PNG o JPG)&quot;)
+&nbsp;    private String archivoUrl;
+&nbsp;
+&nbsp;    @NotBlank(message = &quot;Falta el nombre del archivo&quot;)
+&nbsp;    @Size(max = 250, message = &quot;El nombre del archivo no puede superar 250 caracteres&quot;)
+&nbsp;    private String nombreArchivo;
+&nbsp;
+&nbsp;    private Integer tamanioKb;
+&nbsp;
+&nbsp;    @Size(max = 2000, message = &quot;El comentario no puede superar 2000 caracteres&quot;)
+&nbsp;    private String comentario;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

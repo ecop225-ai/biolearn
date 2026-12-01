@@ -1,0 +1,110 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > AuthService</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service</a>
+</div>
+
+<h1>Coverage Summary for Class: AuthService (co.biolearn.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">AuthService</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service;
+&nbsp;
+&nbsp;import co.biolearn.dto.CambiarPasswordRequest;
+&nbsp;import co.biolearn.dto.CompletarInvitacionRequest;
+&nbsp;import co.biolearn.dto.InstitucionPublicaResponse;
+&nbsp;import co.biolearn.dto.LoginRequest;
+&nbsp;import co.biolearn.dto.LoginResponse;
+&nbsp;import co.biolearn.dto.MensajeResponse;
+&nbsp;import co.biolearn.dto.RecuperarPasswordRequest;
+&nbsp;import co.biolearn.dto.ReenviarVerificacionRequest;
+&nbsp;import co.biolearn.dto.RegistroEstudianteRequest;
+&nbsp;import co.biolearn.dto.RestablecerPasswordRequest;
+&nbsp;import co.biolearn.dto.UsuarioResponse;
+&nbsp;
+&nbsp;public interface AuthService {
+&nbsp;
+&nbsp;    LoginResponse login(LoginRequest request);
+&nbsp;
+&nbsp;    UsuarioResponse registrarEstudiante(RegistroEstudianteRequest request);
+&nbsp;
+&nbsp;    MensajeResponse solicitarRecuperacion(RecuperarPasswordRequest request, String ipSolicitud);
+&nbsp;
+&nbsp;    MensajeResponse restablecerPassword(RestablecerPasswordRequest request);
+&nbsp;
+&nbsp;    /** Cambia la contraseña del usuario con sesión iniciada después de comprobar la actual («Mi perfil»). */
+&nbsp;    MensajeResponse cambiarPassword(String correo, CambiarPasswordRequest request);
+&nbsp;
+&nbsp;    /** Activa la cuenta de un ESTUDIANTE a partir del token de verificación de correo. */
+&nbsp;    MensajeResponse verificarCuenta(String token);
+&nbsp;
+&nbsp;    /** Genera un nuevo enlace de verificación para un estudiante pendiente. Respuesta genérica siempre. */
+&nbsp;    MensajeResponse reenviarVerificacion(ReenviarVerificacionRequest request);
+&nbsp;
+&nbsp;    UsuarioResponse obtenerUsuarioActual(String correo);
+&nbsp;
+&nbsp;    /** Activa la cuenta de un Docente/Contador/Supervisor creada por el Administrador,
+&nbsp;     *  definiendo la contraseña a partir del token de invitación. */
+&nbsp;    MensajeResponse completarInvitacion(CompletarInvitacionRequest request);
+&nbsp;
+&nbsp;    /** Valida un código de afiliación durante el registro y devuelve el nombre de la institución. */
+&nbsp;    InstitucionPublicaResponse validarCodigoInstitucion(String codigo);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

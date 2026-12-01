@@ -1,0 +1,201 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > UsuarioController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: UsuarioController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">UsuarioController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/8)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/9)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.ActualizarEstadoUsuarioRequest;
+&nbsp;import co.biolearn.dto.ActualizarUsuarioRequest;
+&nbsp;import co.biolearn.dto.CrearUsuarioRequest;
+&nbsp;import co.biolearn.dto.MensajeResponse;
+&nbsp;import co.biolearn.dto.UsuarioAdminResponse;
+&nbsp;import co.biolearn.security.CustomUserDetails;
+&nbsp;import co.biolearn.service.UsuarioService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.security.core.annotation.AuthenticationPrincipal;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Gestión administrativa de usuarios. Todos los endpoints requieren rol ADMIN.
+&nbsp; * No existe DELETE: &quot;eliminar&quot; un usuario se modela como pasar su estado a &#39;inactivo&#39;
+&nbsp; * (ver PATCH /{id}/estado), porque un borrado físico violaría las llaves foráneas de
+&nbsp; * cursos, pagos y demás historial ya asociado a ese usuario.
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api/usuarios&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;@PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;@Tag(name = &quot;Usuarios&quot;, description = &quot;Creación y administración de cuentas de Docente, Contador y Supervisor (exclusivo del Administrador)&quot;)
+&nbsp;public class UsuarioController {
+&nbsp;
+&nbsp;    private final UsuarioService usuarioService;
+&nbsp;    private final co.biolearn.service.AfiliacionEstudianteService afiliacionEstudianteService;
+&nbsp;
+&nbsp;    @PostMapping
+&nbsp;    @Operation(summary = &quot;Crea la cuenta de un Docente, Contador o Supervisor; queda pendiente hasta que la persona invitada active su contraseña&quot;)
+&nbsp;    public ResponseEntity&lt;UsuarioAdminResponse&gt; crearUsuario(@Valid @RequestBody CrearUsuarioRequest request) {
+<b class="nc">&nbsp;        UsuarioAdminResponse creado = usuarioService.crearUsuario(request);</b>
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED).body(creado);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping
+&nbsp;    @Operation(summary = &quot;Lista los usuarios del sistema, con filtros opcionales por rol y estado&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;UsuarioAdminResponse&gt;&gt; listarUsuarios(
+&nbsp;            @RequestParam(required = false) String rol,
+&nbsp;            @RequestParam(required = false) String estado,
+&nbsp;            @RequestParam(required = false) Integer idInstitucion) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(usuarioService.listarUsuarios(rol, estado, idInstitucion));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/{id}&quot;)
+&nbsp;    @Operation(summary = &quot;Consulta el detalle de un usuario por su identificador&quot;)
+&nbsp;    public ResponseEntity&lt;UsuarioAdminResponse&gt; obtenerUsuario(@PathVariable Integer id) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(usuarioService.obtenerUsuario(id));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/{id}&quot;)
+&nbsp;    @Operation(summary = &quot;Edita los datos de perfil de un usuario existente (no permite cambiar correo, nombre de usuario ni rol)&quot;)
+&nbsp;    public ResponseEntity&lt;UsuarioAdminResponse&gt; actualizarUsuario(@PathVariable Integer id,
+&nbsp;                                                                    @RequestBody ActualizarUsuarioRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(usuarioService.actualizarUsuario(id, request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/{id}/reenviar-invitacion&quot;)
+&nbsp;    @Operation(summary = &quot;Genera una nueva invitación (7 días) para un Docente, Contador o Supervisor que aún no activó su cuenta&quot;)
+&nbsp;    public ResponseEntity&lt;MensajeResponse&gt; reenviarInvitacion(@PathVariable Integer id) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(usuarioService.reenviarInvitacion(id));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PutMapping(&quot;/{id}/institucion&quot;)
+&nbsp;    @Operation(summary = &quot;Asigna o cambia la institución de un representante institucional existente (máximo un representante activo por institución)&quot;)
+&nbsp;    public ResponseEntity&lt;UsuarioAdminResponse&gt; asignarInstitucion(@PathVariable Integer id,
+&nbsp;                                                                   @Valid @RequestBody co.biolearn.dto.AsignarInstitucionRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(usuarioService.asignarInstitucion(id, request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PutMapping(&quot;/{id}/institucion-estudiante&quot;)
+&nbsp;    @Operation(summary = &quot;Asigna, cambia o quita (idInstitucion null) la institución de un estudiante; conserva sus cursos, pagos y certificados&quot;)
+&nbsp;    public ResponseEntity&lt;co.biolearn.dto.PerfilEstudianteResponse&gt; institucionEstudiante(@PathVariable Integer id,
+&nbsp;                                                                                       @RequestBody co.biolearn.dto.InstitucionEstudianteRequest request,
+&nbsp;                                                                                       @org.springframework.security.core.annotation.AuthenticationPrincipal co.biolearn.security.CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(afiliacionEstudianteService.asignarPorAdministrador(id, request.getIdInstitucion(), u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/{id}/estado&quot;)
+&nbsp;    @Operation(summary = &quot;Activa, desactiva o suspende la cuenta de un usuario (equivalente a &#39;eliminar&#39;, sin borrar el registro)&quot;)
+&nbsp;    public ResponseEntity&lt;UsuarioAdminResponse&gt; actualizarEstado(@PathVariable Integer id,
+&nbsp;                                                                   @Valid @RequestBody ActualizarEstadoUsuarioRequest request,
+&nbsp;                                                                   @AuthenticationPrincipal CustomUserDetails adminActual) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(usuarioService.actualizarEstado(id, request, adminActual.getUsuario().getId()));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

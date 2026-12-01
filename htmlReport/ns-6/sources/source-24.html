@@ -1,0 +1,158 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > RecursoApoyo</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.model</a>
+</div>
+
+<h1>Coverage Summary for Class: RecursoApoyo (co.biolearn.model)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">RecursoApoyo$HibernateInstantiator$36x675h2</td>
+  </tr>
+  <tr>
+    <td class="name">RecursoApoyo$HibernateInstantiator$4xUuotvL</td>
+  </tr>
+  <tr>
+    <td class="name">RecursoApoyo$HibernateInstantiator$CC1EgEKd</td>
+  </tr>
+  <tr>
+    <td class="name">RecursoApoyo$HibernateInstantiator$h3vhMmol</td>
+  </tr>
+  <tr>
+    <td class="name">RecursoApoyo$HibernateInstantiator$noSd1SWT</td>
+  </tr>
+  <tr>
+    <td class="name">RecursoApoyo$HibernateProxy$cx58Gxkm</td>
+  </tr>
+  <tr>
+    <td class="name">RecursoApoyo$HibernateProxy$GHNikZAy</td>
+  </tr>
+  <tr>
+    <td class="name">RecursoApoyo$HibernateProxy$OcqWkrPn</td>
+  </tr>
+  <tr>
+    <td class="name">RecursoApoyo$HibernateProxy$TT9qXyTJ</td>
+  </tr>
+  <tr>
+    <td class="name">RecursoApoyo$HibernateProxy$WyQF61zj</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.model;
+&nbsp;
+&nbsp;import jakarta.persistence.*;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;/**
+&nbsp; * Vincula los recursos y artículos a un material, con su tipo de contenido (tabla recurso_apoyo):
+&nbsp; * primario = recurso principal del material (el video, el laboratorio, el documento…);
+&nbsp; * complementario = recursos de apoyo adicionales; referencia = artículo científico.
+&nbsp; * NOT NULL: id_material, id_usuario, tipo_recurso, tipo_contenido, titulo, orden y estado.
+&nbsp; */
+&nbsp;@Entity
+&nbsp;@Table(name = &quot;recurso_apoyo&quot;)
+&nbsp;@Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;public class RecursoApoyo {
+&nbsp;
+&nbsp;    @Id
+&nbsp;    @GeneratedValue(strategy = GenerationType.IDENTITY)
+&nbsp;    @Column(name = &quot;id_recurso_apoyo&quot;)
+&nbsp;    private Integer id;
+&nbsp;
+&nbsp;    @ManyToOne(fetch = FetchType.LAZY)
+&nbsp;    @JoinColumn(name = &quot;id_material&quot;, nullable = false)
+&nbsp;    private MaterialContenido material;
+&nbsp;
+&nbsp;    @ManyToOne(fetch = FetchType.LAZY)
+&nbsp;    @JoinColumn(name = &quot;id_recurso&quot;)
+&nbsp;    private Recurso recurso;
+&nbsp;
+&nbsp;    @ManyToOne(fetch = FetchType.LAZY)
+&nbsp;    @JoinColumn(name = &quot;id_articulo&quot;)
+&nbsp;    private ArticuloCientifico articulo;
+&nbsp;
+&nbsp;    @ManyToOne(fetch = FetchType.LAZY)
+&nbsp;    @JoinColumn(name = &quot;id_usuario&quot;, nullable = false)
+&nbsp;    private Usuario usuario;
+&nbsp;
+&nbsp;    /** documento, video, enlace, imagen, interactivo u otro. */
+&nbsp;    @Column(name = &quot;tipo_recurso&quot;, nullable = false, length = 20)
+&nbsp;    private String tipoRecurso;
+&nbsp;
+&nbsp;    /** primario, complementario, referencia o evaluativo. */
+&nbsp;    @Column(name = &quot;tipo_contenido&quot;, nullable = false, length = 20)
+&nbsp;    @Builder.Default
+&nbsp;    private String tipoContenido = &quot;complementario&quot;;
+&nbsp;
+&nbsp;    @Column(name = &quot;titulo&quot;, nullable = false, length = 250)
+&nbsp;    private String titulo;
+&nbsp;
+&nbsp;    @Column(name = &quot;url&quot;, length = 500)
+&nbsp;    private String url;
+&nbsp;
+&nbsp;    @Column(name = &quot;orden&quot;, nullable = false)
+&nbsp;    @Builder.Default
+&nbsp;    private Integer orden = 1;
+&nbsp;
+&nbsp;    @Column(name = &quot;estado&quot;, nullable = false, length = 20)
+&nbsp;    @Builder.Default
+&nbsp;    private String estado = &quot;activo&quot;;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

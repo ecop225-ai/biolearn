@@ -1,0 +1,182 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ArchivoFirma</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service</a>
+</div>
+
+<h1>Coverage Summary for Class: ArchivoFirma (co.biolearn.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ArchivoFirma</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    85,7%
+  </span>
+  <span class="absValue">
+    (6/7)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    83,3%
+  </span>
+  <span class="absValue">
+    (10/12)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    88,2%
+  </span>
+  <span class="absValue">
+    (15/17)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service;
+&nbsp;
+&nbsp;import org.springframework.beans.factory.annotation.Value;
+&nbsp;import org.springframework.stereotype.Component;
+&nbsp;
+&nbsp;import javax.crypto.Mac;
+&nbsp;import javax.crypto.spec.SecretKeySpec;
+&nbsp;import java.nio.charset.StandardCharsets;
+&nbsp;import java.security.MessageDigest;
+&nbsp;import java.time.Clock;
+&nbsp;import java.util.HexFormat;
+&nbsp;import java.util.regex.Matcher;
+&nbsp;import java.util.regex.Pattern;
+&nbsp;
+&nbsp;/**
+&nbsp; * Enlaces firmados con vencimiento para los documentos PDF de los cursos (recomendación de la Fase 2).
+&nbsp; * La API entrega /api/archivos/&lt;uuid&gt;.pdf?exp=&lt;segundos&gt;&amp;firma=&lt;HMAC-SHA256&gt;; un enlace sin firma, alterado
+&nbsp; * o vencido responde 403. Las imágenes (portadas y editor) siguen públicas porque no son contenido protegido.
+&nbsp; */
+&nbsp;@Component
+&nbsp;public class ArchivoFirma {
+&nbsp;
+&nbsp;    static final long VIGENCIA_SEGUNDOS = 2 * 60 * 60;
+<b class="fc">&nbsp;    private static final Pattern DOCUMENTO = Pattern.compile(&quot;^/api/archivos/([0-9a-f-]{36}\\.pdf)(\\?.*)?$&quot;);</b>
+&nbsp;
+&nbsp;    private final byte[] secreto;
+&nbsp;    private final Clock reloj;
+&nbsp;
+&nbsp;    /** Constructor que usa Spring (hay otro, con reloj fijo, solo para las pruebas unitarias). */
+&nbsp;    @org.springframework.beans.factory.annotation.Autowired
+&nbsp;    public ArchivoFirma(@Value(&quot;${biolearn.archivos.secreto:${biolearn.jwt.secret}}&quot;) String secreto) {
+<b class="nc">&nbsp;        this(secreto, Clock.systemUTC());</b>
+&nbsp;    }
+&nbsp;
+<b class="fc">&nbsp;    ArchivoFirma(String secreto, Clock reloj) {</b>
+<b class="fc">&nbsp;        this.secreto = (&quot;archivos:&quot; + secreto).getBytes(StandardCharsets.UTF_8);</b>
+<b class="fc">&nbsp;        this.reloj = reloj;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Firma la URL si es un documento PDF de la plataforma; cualquier otra URL se devuelve igual. */
+&nbsp;    public String firmar(String url) {
+<b class="fc">&nbsp;        if (url == null) return null;</b>
+<b class="fc">&nbsp;        Matcher m = DOCUMENTO.matcher(url);</b>
+<b class="fc">&nbsp;        if (!m.matches()) return url;</b>
+<b class="fc">&nbsp;        long exp = reloj.instant().getEpochSecond() + VIGENCIA_SEGUNDOS;</b>
+<b class="fc">&nbsp;        return &quot;/api/archivos/&quot; + m.group(1) + &quot;?exp=&quot; + exp + &quot;&amp;firma=&quot; + hmac(m.group(1), exp);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** true si el nombre requiere firma (PDF). */
+<b class="pc">&nbsp;    public boolean requiereFirma(String nombre) { return nombre != null &amp;&amp; nombre.endsWith(&quot;.pdf&quot;); }</b>
+&nbsp;
+&nbsp;    public boolean valida(String nombre, Long exp, String firma) {
+<b class="pc">&nbsp;        if (exp == null || firma == null || exp &lt; reloj.instant().getEpochSecond()) return false;</b>
+<b class="fc">&nbsp;        return MessageDigest.isEqual(hmac(nombre, exp).getBytes(StandardCharsets.UTF_8), firma.getBytes(StandardCharsets.UTF_8));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private String hmac(String nombre, long exp) {
+&nbsp;        try {
+<b class="fc">&nbsp;            Mac mac = Mac.getInstance(&quot;HmacSHA256&quot;);</b>
+<b class="fc">&nbsp;            mac.init(new SecretKeySpec(secreto, &quot;HmacSHA256&quot;));</b>
+<b class="fc">&nbsp;            return HexFormat.of().formatHex(mac.doFinal((nombre + &quot;:&quot; + exp).getBytes(StandardCharsets.UTF_8)));</b>
+&nbsp;        } catch (Exception e) {
+<b class="nc">&nbsp;            throw new IllegalStateException(&quot;No se pudo firmar el enlace&quot;, e);</b>
+&nbsp;        }
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

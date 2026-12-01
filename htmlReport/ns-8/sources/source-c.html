@@ -1,0 +1,100 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > UsuarioService</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service</a>
+</div>
+
+<h1>Coverage Summary for Class: UsuarioService (co.biolearn.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">UsuarioService</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service;
+&nbsp;
+&nbsp;import co.biolearn.dto.ActualizarEstadoUsuarioRequest;
+&nbsp;import co.biolearn.dto.ActualizarUsuarioRequest;
+&nbsp;import co.biolearn.dto.CrearUsuarioRequest;
+&nbsp;import co.biolearn.dto.MensajeResponse;
+&nbsp;import co.biolearn.dto.UsuarioAdminResponse;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/** Operaciones administrativas sobre usuarios, exclusivas del rol ADMIN. */
+&nbsp;public interface UsuarioService {
+&nbsp;
+&nbsp;    UsuarioAdminResponse crearUsuario(CrearUsuarioRequest request);
+&nbsp;
+&nbsp;    /** @param idInstitucion opcional: solo supervisores que la representan y estudiantes afiliados a ella. */
+&nbsp;    List&lt;UsuarioAdminResponse&gt; listarUsuarios(String rol, String estado, Integer idInstitucion);
+&nbsp;
+&nbsp;    UsuarioAdminResponse obtenerUsuario(Integer id);
+&nbsp;
+&nbsp;    /** @param idAdminActual id del administrador que hace la petición (no puede cambiar su propio estado). */
+&nbsp;    UsuarioAdminResponse actualizarEstado(Integer id, ActualizarEstadoUsuarioRequest request, Integer idAdminActual);
+&nbsp;
+&nbsp;    /** Edita datos de perfil de un usuario ya existente (no toca correo, nombreUsuario ni rol). */
+&nbsp;    UsuarioAdminResponse actualizarUsuario(Integer id, ActualizarUsuarioRequest request);
+&nbsp;
+&nbsp;    /** Asigna o cambia la institución de un representante institucional (supervisor) ya existente. */
+&nbsp;    UsuarioAdminResponse asignarInstitucion(Integer id, co.biolearn.dto.AsignarInstitucionRequest request);
+&nbsp;
+&nbsp;    /** Genera un nuevo token de invitación para una cuenta de personal que sigue pendiente (el anterior se invalida). */
+&nbsp;    MensajeResponse reenviarInvitacion(Integer id);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

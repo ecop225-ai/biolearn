@@ -1,0 +1,116 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > MaterialRequest</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: MaterialRequest (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">MaterialRequest</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import jakarta.validation.constraints.*;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;/** Crear o editar un material. Al crear, nombre y tipo son obligatorios (se valida en el servicio). */
+&nbsp;@Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;public class MaterialRequest {
+&nbsp;
+&nbsp;    @Size(max = 250, message = &quot;El nombre no puede superar 250 caracteres&quot;)
+&nbsp;    private String nombre;
+&nbsp;
+&nbsp;    /** lectura, video, laboratorio, juego, documento o articulo. */
+&nbsp;    private String tipo;
+&nbsp;
+&nbsp;    private String descripcion;
+&nbsp;
+&nbsp;    /** Lectura: contenido HTML del editor enriquecido y color de fondo (#RRGGBB). */
+&nbsp;    private String contenido;
+&nbsp;
+&nbsp;    @Pattern(regexp = &quot;^$|^#[0-9A-Fa-f]{6}$&quot;, message = &quot;El color de fondo debe tener el formato #RRGGBB&quot;)
+&nbsp;    private String colorFondo;
+&nbsp;
+&nbsp;    /** Video, laboratorio y juego: guía de observación (HTML). */
+&nbsp;    private String guia;
+&nbsp;
+&nbsp;    /** Video (YouTube), laboratorio o juego (externo), documento (archivo subido) o artículo. */
+&nbsp;    @Size(max = 1000, message = &quot;La URL no puede superar 1000 caracteres&quot;)
+&nbsp;    private String url;
+&nbsp;
+&nbsp;    /** Laboratorio o juego: proveedor externo (Labster, PhET, Kahoot...). */
+&nbsp;    @Size(max = 200, message = &quot;El proveedor no puede superar 200 caracteres&quot;)
+&nbsp;    private String proveedor;
+&nbsp;
+&nbsp;    @Min(value = 1, message = &quot;La duración debe ser mayor que 0 minutos&quot;)
+&nbsp;    @Max(value = 1000, message = &quot;La duración no puede superar 1000 minutos&quot;)
+&nbsp;    private Integer duracionMin;
+&nbsp;
+&nbsp;    /** Artículo científico. */
+&nbsp;    @Size(max = 500, message = &quot;Los autores no pueden superar 500 caracteres&quot;)
+&nbsp;    private String autores;
+&nbsp;
+&nbsp;    @Size(max = 250, message = &quot;La revista no puede superar 250 caracteres&quot;)
+&nbsp;    private String revista;
+&nbsp;
+&nbsp;    @Size(max = 100, message = &quot;El DOI no puede superar 100 caracteres&quot;)
+&nbsp;    private String doi;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

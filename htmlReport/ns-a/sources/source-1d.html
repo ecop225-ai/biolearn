@@ -1,0 +1,103 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > DatosRecaudoRequest</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: DatosRecaudoRequest (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">DatosRecaudoRequest</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import jakarta.validation.constraints.*;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;/** Nueva cuenta bancaria (y Nequi opcional) donde el estudiante transfiere (Pagos, Fase 3). */
+&nbsp;@Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;public class DatosRecaudoRequest {
+&nbsp;    @NotBlank(message = &quot;Escribe el banco&quot;)
+&nbsp;    @Size(max = 80, message = &quot;El banco admite máximo 80 caracteres&quot;)
+&nbsp;    private String banco;
+&nbsp;
+&nbsp;    @NotBlank(message = &quot;Elige el tipo de cuenta&quot;)
+&nbsp;    @Pattern(regexp = &quot;^(ahorros|corriente)$&quot;, message = &quot;El tipo de cuenta debe ser ahorros o corriente&quot;)
+&nbsp;    private String tipoCuenta;
+&nbsp;
+&nbsp;    @NotBlank(message = &quot;Escribe el número de cuenta&quot;)
+&nbsp;    @Pattern(regexp = &quot;^\\d{6,20}$&quot;, message = &quot;El número de cuenta debe tener entre 6 y 20 dígitos&quot;)
+&nbsp;    private String numeroCuenta;
+&nbsp;
+&nbsp;    @NotBlank(message = &quot;Escribe el titular de la cuenta&quot;)
+&nbsp;    @Size(max = 150, message = &quot;El titular admite máximo 150 caracteres&quot;)
+&nbsp;    private String titular;
+&nbsp;
+&nbsp;    @NotBlank(message = &quot;Escribe el NIT o documento del titular&quot;)
+&nbsp;    @Pattern(regexp = &quot;^\\d{5,15}(-\\d)?$&quot;, message = &quot;El NIT o documento del titular tiene de 5 a 15 dígitos&quot;)
+&nbsp;    private String documentoTitular;
+&nbsp;
+&nbsp;    /** Opcional: Nequi para recibir pagos (10 dígitos, empieza por 3). */
+&nbsp;    @Pattern(regexp = &quot;^$|^3\\d{9}$&quot;, message = &quot;El Nequi debe tener 10 dígitos y empezar por 3&quot;)
+&nbsp;    private String telefonoNequi;
+&nbsp;
+&nbsp;    @Size(max = 500, message = &quot;Las instrucciones admiten máximo 500 caracteres&quot;)
+&nbsp;    private String instrucciones;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

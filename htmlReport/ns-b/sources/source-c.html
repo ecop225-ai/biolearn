@@ -1,0 +1,117 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > InscripcionRepository</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.repository</a>
+</div>
+
+<h1>Coverage Summary for Class: InscripcionRepository (co.biolearn.repository)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">InscripcionRepository$MockitoMock$yfhlBJvR</td>
+  </tr>
+  <tr>
+    <td class="name">InscripcionRepository$MockitoMock$yfhlBJvR$auxiliary$5vPESVhB</td>
+  </tr>
+  <tr>
+    <td class="name">InscripcionRepository$MockitoMock$yfhlBJvR$auxiliary$tgxnuv9Y</td>
+  </tr>
+  <tr>
+    <td class="name">InscripcionRepository$MockitoMock$YMN3pDBl</td>
+  </tr>
+  <tr>
+    <td class="name">InscripcionRepository$MockitoMock$YMN3pDBl$auxiliary$IWtZx0Uh</td>
+  </tr>
+  <tr>
+    <td class="name">InscripcionRepository$MockitoMock$YMN3pDBl$auxiliary$vMVH67Ir</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.repository;
+&nbsp;
+&nbsp;import co.biolearn.model.*;
+&nbsp;import org.springframework.data.jpa.repository.JpaRepository;
+&nbsp;import org.springframework.data.jpa.repository.Query;
+&nbsp;
+&nbsp;import java.util.Collection;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;public interface InscripcionRepository extends JpaRepository&lt;Inscripcion, Integer&gt; {
+&nbsp;
+&nbsp;    Optional&lt;Inscripcion&gt; findByCurso_IdAndEstudiante_Id(Integer idCurso, Integer idEstudiante);
+&nbsp;
+&nbsp;    List&lt;Inscripcion&gt; findByEstudiante_IdOrderByFechaInscripcionDesc(Integer idEstudiante);
+&nbsp;
+&nbsp;    List&lt;Inscripcion&gt; findByCurso_IdOrderByFechaInscripcionAsc(Integer idCurso);
+&nbsp;
+&nbsp;    // Acceso por tiempo (migración 011): revisión diaria de plazos y avisos
+&nbsp;    List&lt;Inscripcion&gt; findByEstadoAndAccesoHastaBefore(String estado, java.time.LocalDateTime limite);
+&nbsp;
+&nbsp;    List&lt;Inscripcion&gt; findByEstadoAndRepasoHastaBefore(String estado, java.time.LocalDateTime limite);
+&nbsp;
+&nbsp;    List&lt;Inscripcion&gt; findByEstadoAndAccesoHastaBetweenAndAvisoVencimientoEnIsNull(String estado, java.time.LocalDateTime desde, java.time.LocalDateTime hasta);
+&nbsp;
+&nbsp;    List&lt;Inscripcion&gt; findByEstadoAndRepasoHastaBetweenAndAvisoRepasoEnIsNull(String estado, java.time.LocalDateTime desde, java.time.LocalDateTime hasta);
+&nbsp;
+&nbsp;    boolean existsByContratacion_IdAndEstadoIn(Integer idContratacion, Collection&lt;String&gt; estados);
+&nbsp;
+&nbsp;    long countByContratacion_IdAndEstadoIn(Integer idContratacion, Collection&lt;String&gt; estados);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

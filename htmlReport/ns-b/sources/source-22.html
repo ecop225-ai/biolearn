@@ -1,0 +1,105 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > SupervisorInstitucionRepository</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.repository</a>
+</div>
+
+<h1>Coverage Summary for Class: SupervisorInstitucionRepository (co.biolearn.repository)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">SupervisorInstitucionRepository$MockitoMock$f6ISiOZu</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucionRepository$MockitoMock$f6ISiOZu$auxiliary$kbq7AKSS</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucionRepository$MockitoMock$f6ISiOZu$auxiliary$UIi1RDf3</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucionRepository$MockitoMock$XBJcVqMo</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucionRepository$MockitoMock$XBJcVqMo$auxiliary$TqtwfjFD</td>
+  </tr>
+  <tr>
+    <td class="name">SupervisorInstitucionRepository$MockitoMock$XBJcVqMo$auxiliary$yMPuAck2</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.repository;
+&nbsp;
+&nbsp;import co.biolearn.enums.EstadoPerfilAmplio;
+&nbsp;import co.biolearn.model.SupervisorInstitucion;
+&nbsp;import org.springframework.data.jpa.repository.JpaRepository;
+&nbsp;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;public interface SupervisorInstitucionRepository extends JpaRepository&lt;SupervisorInstitucion, Integer&gt; {
+&nbsp;    /** Representante activo de una institución (como máximo hay uno). */
+&nbsp;    Optional&lt;SupervisorInstitucion&gt; findFirstByInstitucion_IdAndEstado(Integer idInstitucion, EstadoPerfilAmplio estado);
+&nbsp;
+&nbsp;    /** Regla: una institución tiene como máximo UN representante activo. */
+&nbsp;    boolean existsByInstitucion_IdAndEstado(Integer idInstitucion, EstadoPerfilAmplio estado);
+&nbsp;
+&nbsp;    /** Igual que el anterior, excluyendo a un usuario (para validar la reactivación de un supervisor). */
+&nbsp;    boolean existsByInstitucion_IdAndEstadoAndUsuario_IdNot(Integer idInstitucion, EstadoPerfilAmplio estado, Integer idUsuario);
+&nbsp;    Optional&lt;SupervisorInstitucion&gt; findByUsuario_Id(Integer idUsuario);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

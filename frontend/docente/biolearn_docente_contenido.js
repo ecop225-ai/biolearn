@@ -372,14 +372,14 @@ function pintarLeccionesDocente(c) {
       (l.descripcion ? '<p class="text-sm muted mb-14">' + esc(l.descripcion) + '</p>' : '') +
       '<div class="flex gap-8 flex-wrap">' +
       '<button class="btn btn-ghost btn-sm" onclick="irA(\'materiales\',\'' + c.id + '\',\'' + l.id + '\')">📁 Materiales (' + l.materialesActivos + ' de ' + l.totalMateriales + ')</button>' +
-      '<button class="btn btn-ghost btn-sm" onclick="irSeccionSimulada(\'actividades\')">✅ Actividades</button>' +
+      '<button class="btn btn-ghost btn-sm" onclick="irA(\'actividades\',\'' + c.id + '\',\'' + l.id + '\')">✅ Actividades</button>' +
       '<button class="btn btn-ghost btn-sm" onclick="irSeccionSimulada(\'evaluaciones\')">📋 Evaluaciones</button>' +
       '<button class="btn btn-ghost btn-sm" onclick="irSeccionSimulada(\'foros\')">💬 Foros</button>' +
       botonesEstado + '</div></div>';
   }).join('');
 }
 
-/* Actividades, evaluaciones y foros siguen con datos de demostración hasta sus módulos. */
+/* Evaluaciones y foros siguen con datos de demostración hasta sus módulos; las actividades ya usan el backend. */
 function irSeccionSimulada(vista) {
   toast('Esta sección aún funciona con datos de demostración; se conectará en su propio módulo');
   goTo(vista);

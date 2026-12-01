@@ -1,0 +1,290 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > CorreoService</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service</a>
+</div>
+
+<h1>Coverage Summary for Class: CorreoService (co.biolearn.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">CorreoService</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    73,3%
+  </span>
+  <span class="absValue">
+    (11/15)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    75%
+  </span>
+  <span class="absValue">
+    (12/16)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    77,6%
+  </span>
+  <span class="absValue">
+    (45/58)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service;
+&nbsp;
+&nbsp;import jakarta.mail.internet.MimeMessage;
+&nbsp;import lombok.extern.slf4j.Slf4j;
+&nbsp;import org.springframework.beans.factory.ObjectProvider;
+&nbsp;import org.springframework.beans.factory.annotation.Value;
+&nbsp;import org.springframework.mail.javamail.JavaMailSender;
+&nbsp;import org.springframework.mail.javamail.MimeMessageHelper;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;import org.springframework.web.util.HtmlUtils;
+&nbsp;
+&nbsp;import java.util.concurrent.ExecutorService;
+&nbsp;import java.util.concurrent.Executors;
+&nbsp;
+&nbsp;/**
+&nbsp; * Envío de correos de BioLearn (activación, invitación, recuperación de contraseña y facturas) por SMTP,
+&nbsp; * por ejemplo con Gmail y una contraseña de aplicación (ver application.properties.example).
+&nbsp; *
+&nbsp; * - Sin configurar (biolearn.correo.habilitado=false, el valor por defecto) no se envía nada: el contenido
+&nbsp; *   queda en la consola, como antes, y las pruebas no dependen de internet.
+&nbsp; * - biolearn.correo.redirigir-a manda TODOS los correos a ese buzón durante el desarrollo, con el destinatario
+&nbsp; *   original en el asunto, para no escribirle a las cuentas de prueba (@biolearn.co no es un buzón propio).
+&nbsp; * - El envío corre en segundo plano y un error de SMTP nunca interrumpe la operación del usuario: se registra en el log.
+&nbsp; */
+<b class="fc">&nbsp;@Slf4j</b>
+&nbsp;@Service
+&nbsp;public class CorreoService {
+&nbsp;
+&nbsp;    private final ObjectProvider&lt;JavaMailSender&gt; mailSender;
+&nbsp;    private final boolean habilitado;
+&nbsp;    private final String remitente;
+&nbsp;    private final String redirigirA;
+&nbsp;    private final String urlAuth;
+<b class="fc">&nbsp;    private final ExecutorService envios = Executors.newFixedThreadPool(2, r -&gt; {</b>
+<b class="fc">&nbsp;        Thread t = new Thread(r, &quot;biolearn-correo&quot;);</b>
+<b class="fc">&nbsp;        t.setDaemon(true);</b>
+<b class="fc">&nbsp;        return t;</b>
+&nbsp;    });
+&nbsp;
+&nbsp;    public CorreoService(ObjectProvider&lt;JavaMailSender&gt; mailSender,
+&nbsp;                         @Value(&quot;${biolearn.correo.habilitado:false}&quot;) boolean habilitado,
+&nbsp;                         @Value(&quot;${biolearn.correo.remitente:${spring.mail.username:}}&quot;) String remitente,
+&nbsp;                         @Value(&quot;${biolearn.correo.redirigir-a:}&quot;) String redirigirA,
+<b class="fc">&nbsp;                         @Value(&quot;${biolearn.frontend.url-auth:http://127.0.0.1:5173/prototipo-auth/biolearn_auth_prototipo.html}&quot;) String urlAuth) {</b>
+<b class="fc">&nbsp;        this.mailSender = mailSender;</b>
+<b class="fc">&nbsp;        this.habilitado = habilitado;</b>
+<b class="fc">&nbsp;        this.remitente = remitente;</b>
+<b class="pc">&nbsp;        this.redirigirA = redirigirA == null ? &quot;&quot; : redirigirA.trim();</b>
+<b class="fc">&nbsp;        this.urlAuth = urlAuth;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── correos de la plataforma ────────────────────────────────────────────
+&nbsp;
+&nbsp;    public void activacionEstudiante(String correo, String nombre, String token, int horas) {
+<b class="fc">&nbsp;        String enlace = urlAuth + &quot;?verificar=&quot; + token;</b>
+<b class="fc">&nbsp;        enviar(correo, &quot;Activa tu cuenta de BioLearn&quot;,</b>
+<b class="fc">&nbsp;                plantilla(&quot;¡Hola, &quot; + nombre + &quot;!&quot;,</b>
+&nbsp;                        &quot;&lt;p&gt;Gracias por registrarte en BioLearn. Para activar tu cuenta, abre el siguiente enlace:&lt;/p&gt;&quot;,
+&nbsp;                        &quot;Activar mi cuenta&quot;, enlace,
+&nbsp;                        &quot;El enlace vence en &quot; + horas + &quot; horas. Si no creaste esta cuenta, ignora este correo.&quot;));
+&nbsp;    }
+&nbsp;
+&nbsp;    public void invitacionPersonal(String correo, String nombre, String rol, String token, int horas) {
+<b class="nc">&nbsp;        String enlace = urlAuth + &quot;?invitacion=&quot; + token;</b>
+<b class="nc">&nbsp;        enviar(correo, &quot;Te invitaron a BioLearn&quot;,</b>
+<b class="nc">&nbsp;                plantilla(&quot;¡Hola, &quot; + nombre + &quot;!&quot;,</b>
+<b class="nc">&nbsp;                        &quot;&lt;p&gt;El administrador de BioLearn creó tu cuenta con el rol &lt;strong&gt;&quot; + esc(rol) + &quot;&lt;/strong&gt;. &quot;</b>
+&nbsp;                                + &quot;Para activarla, abre el enlace y define tu contraseña:&lt;/p&gt;&quot;,
+&nbsp;                        &quot;Activar mi cuenta&quot;, enlace,
+&nbsp;                        &quot;La invitación vence en &quot; + (horas / 24) + &quot; días.&quot;));
+&nbsp;    }
+&nbsp;
+&nbsp;    public void recuperacion(String correo, String nombre, String token, int minutos) {
+<b class="fc">&nbsp;        String enlace = urlAuth + &quot;?recuperar=&quot; + token;</b>
+<b class="fc">&nbsp;        enviar(correo, &quot;Restablece tu contraseña de BioLearn&quot;,</b>
+<b class="fc">&nbsp;                plantilla(&quot;Hola, &quot; + nombre,</b>
+&nbsp;                        &quot;&lt;p&gt;Recibimos una solicitud para restablecer tu contraseña. Abre el enlace para crear una nueva:&lt;/p&gt;&quot;,
+&nbsp;                        &quot;Crear una contraseña nueva&quot;, enlace,
+&nbsp;                        &quot;El enlace vence en &quot; + minutos + &quot; minutos. Si no lo solicitaste, ignora este correo: tu contraseña no cambia.&quot;));
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Aviso de seguridad después de cambiar la contraseña desde «Mi perfil». */
+&nbsp;    public void cambioContrasena(String correo, String nombre) {
+<b class="fc">&nbsp;        enviar(correo, &quot;Tu contraseña de BioLearn cambió&quot;,</b>
+<b class="fc">&nbsp;                plantilla(&quot;Hola, &quot; + nombre,</b>
+&nbsp;                        &quot;&lt;p&gt;La contraseña de tu cuenta de BioLearn se cambió desde «Mi perfil».&lt;/p&gt;&quot;
+&nbsp;                                + &quot;&lt;p&gt;Si fuiste tú, no tienes que hacer nada. Si no lo reconoces, usa «Olvidé contraseña» &quot;
+&nbsp;                                + &quot;en la pantalla de inicio para crear una nueva y avisa al administrador.&lt;/p&gt;&quot;,
+&nbsp;                        &quot;Ir a BioLearn&quot;, urlAuth,
+&nbsp;                        &quot;Este es un aviso automático de seguridad.&quot;));
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Factura: el detalle llega ya armado como filas HTML desde el servicio de pagos. */
+&nbsp;    public void factura(String correo, String nombre, String numero, String filasHtml, String total, String pie) {
+<b class="nc">&nbsp;        String cuerpo = &quot;&lt;p&gt;Tu pago fue aprobado. Este es el detalle de tu factura &lt;strong&gt;&quot; + esc(numero) + &quot;&lt;/strong&gt;:&lt;/p&gt;&quot;</b>
+&nbsp;                + &quot;&lt;table style=\&quot;width:100%;border-collapse:collapse;font-size:14px;margin:10px 0\&quot;&gt;&quot;
+&nbsp;                + &quot;&lt;tr style=\&quot;background:#E4EEE9\&quot;&gt;&lt;th style=\&quot;text-align:left;padding:8px\&quot;&gt;Concepto&lt;/th&gt;&lt;th style=\&quot;text-align:right;padding:8px\&quot;&gt;Valor&lt;/th&gt;&lt;/tr&gt;&quot;
+&nbsp;                + filasHtml
+<b class="nc">&nbsp;                + &quot;&lt;tr&gt;&lt;td style=\&quot;padding:8px;font-weight:800\&quot;&gt;Total&lt;/td&gt;&lt;td style=\&quot;padding:8px;text-align:right;font-weight:800\&quot;&gt;&quot; + esc(total) + &quot;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&quot;</b>
+&nbsp;                + &quot;&lt;p style=\&quot;font-size:13px;color:#555\&quot;&gt;&quot; + pie + &quot;&lt;/p&gt;&quot;;
+<b class="nc">&nbsp;        enviar(correo, &quot;Factura &quot; + numero + &quot; · BioLearn&quot;,</b>
+<b class="nc">&nbsp;                plantilla(&quot;¡Hola, &quot; + nombre + &quot;!&quot;, cuerpo, null, null,</b>
+&nbsp;                        &quot;También puedes consultarla en «Mis pagos». Proyecto académico sin validez fiscal.&quot;));
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Nota crédito de un reembolso aprobado (Pagos, Fase 2); el detalle llega como filas HTML. */
+&nbsp;    public void notaCredito(String correo, String nombre, String numero, String numeroFactura, String filasHtml, String total, String pie) {
+<b class="fc">&nbsp;        String cuerpo = &quot;&lt;p&gt;Tu solicitud de reembolso fue aprobada. Emitimos la nota crédito &lt;strong&gt;&quot; + esc(numero)</b>
+<b class="fc">&nbsp;                + &quot;&lt;/strong&gt; sobre tu factura &lt;strong&gt;&quot; + esc(numeroFactura) + &quot;&lt;/strong&gt;:&lt;/p&gt;&quot;</b>
+&nbsp;                + &quot;&lt;table style=\&quot;width:100%;border-collapse:collapse;font-size:14px;margin:10px 0\&quot;&gt;&quot;
+&nbsp;                + &quot;&lt;tr style=\&quot;background:#E4EEE9\&quot;&gt;&lt;th style=\&quot;text-align:left;padding:8px\&quot;&gt;Curso reembolsado&lt;/th&gt;&lt;th style=\&quot;text-align:right;padding:8px\&quot;&gt;Valor&lt;/th&gt;&lt;/tr&gt;&quot;
+&nbsp;                + filasHtml
+<b class="fc">&nbsp;                + &quot;&lt;tr&gt;&lt;td style=\&quot;padding:8px;font-weight:800\&quot;&gt;Total a devolver&lt;/td&gt;&lt;td style=\&quot;padding:8px;text-align:right;font-weight:800\&quot;&gt;&quot; + esc(total) + &quot;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&quot;</b>
+&nbsp;                + &quot;&lt;p style=\&quot;font-size:13px;color:#555\&quot;&gt;&quot; + pie + &quot;&lt;/p&gt;&quot;;
+<b class="fc">&nbsp;        enviar(correo, &quot;Nota crédito &quot; + numero + &quot; · BioLearn&quot;,</b>
+<b class="fc">&nbsp;                plantilla(&quot;¡Hola, &quot; + nombre + &quot;!&quot;, cuerpo, null, null,</b>
+&nbsp;                        &quot;Consulta el estado de tu reembolso en «Mis pagos». Proyecto académico sin validez fiscal.&quot;));
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Aviso del reembolso: rechazado o dinero devuelto. El mensaje llega ya escapado desde el servicio. */
+&nbsp;    public void avisoReembolso(String correo, String nombre, String asunto, String mensajeHtml) {
+<b class="nc">&nbsp;        enviar(correo, asunto + &quot; · BioLearn&quot;,</b>
+<b class="nc">&nbsp;                plantilla(&quot;¡Hola, &quot; + nombre + &quot;!&quot;, &quot;&lt;p&gt;&quot; + mensajeHtml + &quot;&lt;/p&gt;&quot;, null, null,</b>
+&nbsp;                        &quot;Consulta el detalle en «Mis pagos» de BioLearn.&quot;));
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Acceso por tiempo: aviso de 15 días, plazo vencido o repaso terminado. El mensaje llega ya escapado. */
+&nbsp;    public void avisoCurso(String correo, String nombre, String asunto, String mensajeHtml) {
+<b class="nc">&nbsp;        enviar(correo, asunto + &quot; · BioLearn&quot;,</b>
+<b class="nc">&nbsp;                plantilla(&quot;¡Hola, &quot; + nombre + &quot;!&quot;, &quot;&lt;p&gt;&quot; + mensajeHtml + &quot;&lt;/p&gt;&quot;, null, null,</b>
+&nbsp;                        &quot;Consulta tus cursos y sus fechas en «Mis cursos» de BioLearn.&quot;));
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── envío ───────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    /** Envía en segundo plano; sin configuración, solo deja el aviso en la consola. */
+&nbsp;    public void enviar(String para, String asunto, String html) {
+<b class="fc">&nbsp;        JavaMailSender sender = mailSender.getIfAvailable();</b>
+<b class="pc">&nbsp;        if (!habilitado || sender == null || remitente.isBlank()) {</b>
+<b class="fc">&nbsp;            log.info(&quot;Correo no enviado (envío desactivado) para {}: {}&quot;, para, asunto);</b>
+&nbsp;            return;
+&nbsp;        }
+<b class="fc">&nbsp;        String destino = redirigirA.isEmpty() ? para : redirigirA;</b>
+<b class="fc">&nbsp;        String asuntoFinal = redirigirA.isEmpty() ? asunto : &quot;[para &quot; + para + &quot;] &quot; + asunto;</b>
+<b class="fc">&nbsp;        envios.submit(() -&gt; {</b>
+&nbsp;            try {
+<b class="fc">&nbsp;                MimeMessage m = sender.createMimeMessage();</b>
+<b class="fc">&nbsp;                MimeMessageHelper h = new MimeMessageHelper(m, false, &quot;UTF-8&quot;);</b>
+<b class="fc">&nbsp;                h.setFrom(remitente, &quot;BioLearn&quot;);</b>
+<b class="fc">&nbsp;                h.setTo(destino);</b>
+<b class="fc">&nbsp;                h.setSubject(asuntoFinal);</b>
+<b class="fc">&nbsp;                h.setText(html, true);</b>
+<b class="fc">&nbsp;                sender.send(m);</b>
+<b class="fc">&nbsp;                log.info(&quot;Correo enviado a {} ({}): {}&quot;, destino, para, asunto);</b>
+&nbsp;            } catch (Exception e) {
+<b class="nc">&nbsp;                log.warn(&quot;No se pudo enviar el correo a {} ({}): {}&quot;, destino, asunto, e.getMessage());</b>
+&nbsp;            }
+&nbsp;        });
+&nbsp;    }
+&nbsp;
+&nbsp;    static String plantilla(String saludo, String cuerpo, String boton, String enlace, String nota) {
+<b class="fc">&nbsp;        String btn = boton == null ? &quot;&quot; :</b>
+&nbsp;                &quot;&lt;p style=\&quot;margin:22px 0\&quot;&gt;&lt;a href=\&quot;&quot; + enlace + &quot;\&quot; style=\&quot;background:#2C4A42;color:#fff;padding:12px 22px;&quot;
+<b class="fc">&nbsp;                        + &quot;border-radius:8px;text-decoration:none;font-weight:bold\&quot;&gt;&quot; + esc(boton) + &quot;&lt;/a&gt;&lt;/p&gt;&quot;</b>
+&nbsp;                        + &quot;&lt;p style=\&quot;font-size:12px;color:#777\&quot;&gt;Si el botón no funciona, copia este enlace en el navegador:&lt;br&gt;&quot;
+<b class="fc">&nbsp;                        + &quot;&lt;span style=\&quot;word-break:break-all\&quot;&gt;&quot; + esc(enlace) + &quot;&lt;/span&gt;&lt;/p&gt;&quot;;</b>
+<b class="fc">&nbsp;        return &quot;&lt;div style=\&quot;font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#2A2118\&quot;&gt;&quot;</b>
+&nbsp;                + &quot;&lt;div style=\&quot;border-bottom:3px solid #2C4A42;padding:14px 0;font-size:22px;font-weight:800;color:#2C4A42\&quot;&gt;🌿 BioLearn&lt;/div&gt;&quot;
+<b class="fc">&nbsp;                + &quot;&lt;h2 style=\&quot;font-size:18px;margin:20px 0 10px\&quot;&gt;&quot; + esc(saludo) + &quot;&lt;/h2&gt;&quot; + cuerpo + btn</b>
+<b class="fc">&nbsp;                + &quot;&lt;p style=\&quot;font-size:12px;color:#8A6A4E;border-top:1px solid #E0E2E8;padding-top:12px;margin-top:24px\&quot;&gt;&quot; + esc(nota) + &quot;&lt;/p&gt;&lt;/div&gt;&quot;;</b>
+&nbsp;    }
+&nbsp;
+<b class="pc">&nbsp;    private static String esc(String s) { return s == null ? &quot;&quot; : HtmlUtils.htmlEscape(s); }</b>
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

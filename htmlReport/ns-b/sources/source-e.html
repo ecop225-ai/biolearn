@@ -1,0 +1,102 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > GradoRepository</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.repository</a>
+</div>
+
+<h1>Coverage Summary for Class: GradoRepository (co.biolearn.repository)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">GradoRepository$MockitoMock$1hhn9lrU</td>
+  </tr>
+  <tr>
+    <td class="name">GradoRepository$MockitoMock$1hhn9lrU$auxiliary$1JALZYD5</td>
+  </tr>
+  <tr>
+    <td class="name">GradoRepository$MockitoMock$1hhn9lrU$auxiliary$oahr79kU</td>
+  </tr>
+  <tr>
+    <td class="name">GradoRepository$MockitoMock$IHB56ntN</td>
+  </tr>
+  <tr>
+    <td class="name">GradoRepository$MockitoMock$IHB56ntN$auxiliary$8xM10m0u</td>
+  </tr>
+  <tr>
+    <td class="name">GradoRepository$MockitoMock$IHB56ntN$auxiliary$BYaMga9m</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.repository;
+&nbsp;
+&nbsp;import co.biolearn.model.Grado;
+&nbsp;import org.springframework.data.jpa.repository.JpaRepository;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;public interface GradoRepository extends JpaRepository&lt;Grado, Integer&gt; {
+&nbsp;    List&lt;Grado&gt; findAllByOrderByOrdenAsc();
+&nbsp;
+&nbsp;    List&lt;Grado&gt; findByEstadoOrderByOrdenAsc(String estado);
+&nbsp;
+&nbsp;    boolean existsByNombreIgnoreCase(String nombre);
+&nbsp;
+&nbsp;    boolean existsByNombreIgnoreCaseAndIdNot(String nombre, Integer id);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

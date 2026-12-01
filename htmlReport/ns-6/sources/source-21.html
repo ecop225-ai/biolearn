@@ -1,0 +1,129 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > AreaAcademica</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.model</a>
+</div>
+
+<h1>Coverage Summary for Class: AreaAcademica (co.biolearn.model)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">AreaAcademica$HibernateInstantiator$0xYdXVB7</td>
+  </tr>
+  <tr>
+    <td class="name">AreaAcademica$HibernateInstantiator$c1QdfSjj</td>
+  </tr>
+  <tr>
+    <td class="name">AreaAcademica$HibernateInstantiator$TGulf56J</td>
+  </tr>
+  <tr>
+    <td class="name">AreaAcademica$HibernateInstantiator$txgitYq0</td>
+  </tr>
+  <tr>
+    <td class="name">AreaAcademica$HibernateInstantiator$xnZDhM8i</td>
+  </tr>
+  <tr>
+    <td class="name">AreaAcademica$HibernateProxy$BtS0NeYz</td>
+  </tr>
+  <tr>
+    <td class="name">AreaAcademica$HibernateProxy$erEWemQS</td>
+  </tr>
+  <tr>
+    <td class="name">AreaAcademica$HibernateProxy$K7GNAejp</td>
+  </tr>
+  <tr>
+    <td class="name">AreaAcademica$HibernateProxy$kNqm2mt2</td>
+  </tr>
+  <tr>
+    <td class="name">AreaAcademica$HibernateProxy$l9psk4uF</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.model;
+&nbsp;
+&nbsp;import jakarta.persistence.*;
+&nbsp;import lombok.AllArgsConstructor;
+&nbsp;import lombok.Builder;
+&nbsp;import lombok.Data;
+&nbsp;import lombok.NoArgsConstructor;
+&nbsp;
+&nbsp;@Entity
+&nbsp;@Table(name = &quot;area_academica&quot;)
+&nbsp;@Data
+&nbsp;@NoArgsConstructor
+&nbsp;@AllArgsConstructor
+&nbsp;@Builder
+&nbsp;public class AreaAcademica {
+&nbsp;
+&nbsp;    @Id
+&nbsp;    @GeneratedValue(strategy = GenerationType.IDENTITY)
+&nbsp;    @Column(name = &quot;id_area&quot;)
+&nbsp;    private Integer id;
+&nbsp;
+&nbsp;    @Column(name = &quot;nombre&quot;, nullable = false, unique = true, length = 100)
+&nbsp;    private String nombre;
+&nbsp;
+&nbsp;    @Column(name = &quot;descripcion&quot;)
+&nbsp;    private String descripcion;
+&nbsp;
+&nbsp;    @Column(name = &quot;estado&quot;, nullable = false, length = 20)
+&nbsp;    @Builder.Default
+&nbsp;    private String estado = &quot;activo&quot;;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

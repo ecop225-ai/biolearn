@@ -1,0 +1,231 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > SecurityConfig</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.config</a>
+</div>
+
+<h1>Coverage Summary for Class: SecurityConfig (co.biolearn.config)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">SecurityConfig</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/9)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/34)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.config;
+&nbsp;
+&nbsp;import co.biolearn.security.CustomUserDetailsService;
+&nbsp;import co.biolearn.security.JwtAuthenticationEntryPoint;
+&nbsp;import co.biolearn.security.JwtAuthenticationFilter;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.beans.factory.annotation.Value;
+&nbsp;import org.springframework.context.annotation.Bean;
+&nbsp;import org.springframework.context.annotation.Configuration;
+&nbsp;import org.springframework.security.authentication.AuthenticationManager;
+&nbsp;import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+&nbsp;import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+&nbsp;import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+&nbsp;import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+&nbsp;import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+&nbsp;import org.springframework.security.config.http.SessionCreationPolicy;
+&nbsp;import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+&nbsp;import org.springframework.security.crypto.password.PasswordEncoder;
+&nbsp;import org.springframework.security.web.SecurityFilterChain;
+&nbsp;import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+&nbsp;import org.springframework.web.cors.CorsConfiguration;
+&nbsp;import org.springframework.web.cors.CorsConfigurationSource;
+&nbsp;import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;@Configuration
+&nbsp;@EnableWebSecurity
+&nbsp;@EnableMethodSecurity // habilita @PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;) en los controladores
+&nbsp;@RequiredArgsConstructor
+&nbsp;public class SecurityConfig {
+&nbsp;
+&nbsp;    /** Límite de subida de 11 MB en el servidor; el servicio rechaza con un mensaje claro lo que supere 10 MB.
+&nbsp;     *  Se define aquí para no depender de spring.servlet.multipart.* en application.properties (por defecto, 1 MB). */
+&nbsp;    @Bean
+&nbsp;    public jakarta.servlet.MultipartConfigElement multipartConfigElement() {
+<b class="nc">&nbsp;        org.springframework.boot.web.servlet.MultipartConfigFactory f = new org.springframework.boot.web.servlet.MultipartConfigFactory();</b>
+<b class="nc">&nbsp;        f.setMaxFileSize(org.springframework.util.unit.DataSize.ofMegabytes(11));</b>
+<b class="nc">&nbsp;        f.setMaxRequestSize(org.springframework.util.unit.DataSize.ofMegabytes(12));</b>
+<b class="nc">&nbsp;        return f.createMultipartConfig();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private final CustomUserDetailsService userDetailsService;
+&nbsp;    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+&nbsp;    private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+&nbsp;
+&nbsp;    @Value(&quot;${biolearn.cors.allowed-origin}&quot;)
+&nbsp;    private String allowedOrigin;
+&nbsp;
+&nbsp;    /** Endpoints que cualquiera puede llamar sin token: login, registro, recuperación, activación, y la documentación.
+&nbsp;     *  OJO: /api/auth/me y todo /api/usuarios/** NO están aquí a propósito — requieren autenticación. */
+<b class="nc">&nbsp;    private static final String[] RUTAS_PUBLICAS = {</b>
+&nbsp;            &quot;/api/auth/login&quot;,
+&nbsp;            &quot;/api/auth/registro&quot;,
+&nbsp;            &quot;/api/auth/recuperar-password&quot;,
+&nbsp;            &quot;/api/auth/restablecer-password&quot;,
+&nbsp;            &quot;/api/auth/verificar-cuenta&quot;,
+&nbsp;            &quot;/api/auth/completar-invitacion&quot;,
+&nbsp;            &quot;/api/auth/reenviar-verificacion&quot;,
+&nbsp;            &quot;/api/auth/validar-codigo-institucion&quot;,
+&nbsp;            &quot;/api/catalogos/grados&quot;,   // solo GET; la administración está en /api/catalogos/admin/** (requiere ADMIN)
+&nbsp;            &quot;/api/catalogos/areas&quot;,
+&nbsp;            &quot;/api/cursos/catalogo&quot;,    // catálogo público: solo cursos activos (la gestión está en /api/cursos/**, requiere ADMIN)
+&nbsp;            &quot;/api/cursos/catalogo/**&quot;,
+&nbsp;            &quot;/swagger-ui/**&quot;,
+&nbsp;            &quot;/swagger-ui.html&quot;,
+&nbsp;            &quot;/v3/api-docs/**&quot;,
+&nbsp;            &quot;/error&quot; // sin esto, un 404 o 500 interno se enmascara como 401 al redirigir a /error
+&nbsp;    };
+&nbsp;
+&nbsp;    @Bean
+&nbsp;    public PasswordEncoder passwordEncoder() {
+<b class="nc">&nbsp;        return new BCryptPasswordEncoder();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Bean
+&nbsp;    public DaoAuthenticationProvider authenticationProvider() {
+<b class="nc">&nbsp;        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();</b>
+<b class="nc">&nbsp;        provider.setUserDetailsService(userDetailsService);</b>
+<b class="nc">&nbsp;        provider.setPasswordEncoder(passwordEncoder());</b>
+<b class="nc">&nbsp;        return provider;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Bean
+&nbsp;    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+<b class="nc">&nbsp;        return config.getAuthenticationManager();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Bean
+&nbsp;    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+<b class="nc">&nbsp;        http</b>
+<b class="nc">&nbsp;            .cors(cors -&gt; cors.configurationSource(corsConfigurationSource()))</b>
+<b class="nc">&nbsp;            .csrf(csrf -&gt; csrf.disable()) // API sin estado (JWT), no usa cookies de sesión</b>
+&nbsp;            // Los PDF e imágenes subidos se muestran dentro del frontend (vista «como estudiante»).
+&nbsp;            // En lugar de X-Frame-Options: DENY (nadie puede incrustar), solo el frontend de BioLearn puede hacerlo;
+&nbsp;            // cualquier otro sitio sigue bloqueado (protección contra clickjacking).
+<b class="nc">&nbsp;            .headers(h -&gt; h</b>
+<b class="nc">&nbsp;                .frameOptions(f -&gt; f.disable())</b>
+<b class="nc">&nbsp;                .contentSecurityPolicy(csp -&gt; csp.policyDirectives(</b>
+&nbsp;                    &quot;frame-ancestors &#39;self&#39; &quot; + allowedOrigin + &quot; http://localhost:5173 http://127.0.0.1:5173&quot;)))
+<b class="nc">&nbsp;            .sessionManagement(sm -&gt; sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))</b>
+<b class="nc">&nbsp;            .exceptionHandling(eh -&gt; eh.authenticationEntryPoint(jwtAuthenticationEntryPoint)) // sin token / token inválido → 401</b>
+<b class="nc">&nbsp;            .authorizeHttpRequests(auth -&gt; auth</b>
+<b class="nc">&nbsp;                    .requestMatchers(RUTAS_PUBLICAS).permitAll()</b>
+&nbsp;                    // Descarga pública de archivos de los cursos (la subida, POST, sí exige token y rol)
+<b class="nc">&nbsp;                    .requestMatchers(org.springframework.http.HttpMethod.GET, &quot;/api/archivos/**&quot;).permitAll()</b>
+<b class="nc">&nbsp;                    .anyRequest().authenticated()</b>
+&nbsp;            )
+<b class="nc">&nbsp;            .authenticationProvider(authenticationProvider())</b>
+<b class="nc">&nbsp;            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);</b>
+&nbsp;
+<b class="nc">&nbsp;        return http.build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Bean
+&nbsp;    public CorsConfigurationSource corsConfigurationSource() {
+<b class="nc">&nbsp;        CorsConfiguration config = new CorsConfiguration();</b>
+<b class="nc">&nbsp;        config.setAllowedOrigins(List.of(allowedOrigin));</b>
+<b class="nc">&nbsp;        config.setAllowedMethods(List.of(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;PATCH&quot;, &quot;DELETE&quot;, &quot;OPTIONS&quot;));</b>
+<b class="nc">&nbsp;        config.setAllowedHeaders(List.of(&quot;*&quot;));</b>
+<b class="nc">&nbsp;        config.setAllowCredentials(true);</b>
+&nbsp;
+<b class="nc">&nbsp;        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();</b>
+<b class="nc">&nbsp;        source.registerCorsConfiguration(&quot;/**&quot;, config);</b>
+<b class="nc">&nbsp;        return source;</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

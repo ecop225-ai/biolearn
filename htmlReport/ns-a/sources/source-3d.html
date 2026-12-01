@@ -1,0 +1,113 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > CursoDocenteRequest</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: CursoDocenteRequest (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">CursoDocenteRequest</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import jakarta.validation.constraints.*;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;/** Datos académicos de un curso que el docente propone o edita. El precio, el estado, las instituciones y los horarios son del Administrador.
+&nbsp; *  Al crear: nombre, idArea e idGrado son obligatorios (se valida en el servicio); al editar, solo se cambian los campos enviados. */
+&nbsp;@Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;public class CursoDocenteRequest {
+&nbsp;
+&nbsp;    @Size(max = 150, message = &quot;El nombre no puede superar 150 caracteres&quot;)
+&nbsp;    private String nombre;
+&nbsp;
+&nbsp;    private Integer idArea;
+&nbsp;
+&nbsp;    private Integer idGrado;
+&nbsp;
+&nbsp;    private String descripcion;
+&nbsp;
+&nbsp;    private String objetivos;
+&nbsp;
+&nbsp;    @Size(max = 500, message = &quot;La URL de la portada no puede superar 500 caracteres&quot;)
+&nbsp;    @Pattern(regexp = &quot;^$|^https?://\\S+$|^/api/archivos/[0-9a-f-]{36}\\.(png|jpg)$&quot;, message = &quot;La portada debe ser una URL que empiece por http:// o https://, o una imagen subida a la plataforma&quot;)
+&nbsp;    private String imagenPortada;
+&nbsp;
+&nbsp;    /** Código visible del curso, por ejemplo GEN-101 (letras, números y guiones). */
+&nbsp;    @Size(max = 20, message = &quot;El código no puede superar 20 caracteres&quot;)
+&nbsp;    @Pattern(regexp = &quot;^$|^[A-Za-z0-9-]+$&quot;, message = &quot;El código solo admite letras, números y guiones&quot;)
+&nbsp;    private String codigo;
+&nbsp;
+&nbsp;    /** Color representativo en formato #RRGGBB. */
+&nbsp;    @Pattern(regexp = &quot;^$|^#[0-9A-Fa-f]{6}$&quot;, message = &quot;El color debe tener el formato #RRGGBB&quot;)
+&nbsp;    private String color;
+&nbsp;
+&nbsp;    /** Información para el estudiante antes de inscribirse (HTML del editor enriquecido). */
+&nbsp;    private String infoEstudiante;
+&nbsp;
+&nbsp;    @Min(value = 1, message = &quot;Los créditos deben ser mayores que 0&quot;)
+&nbsp;    @Max(value = 100, message = &quot;Los créditos no pueden superar 100&quot;)
+&nbsp;    private Integer creditos;
+&nbsp;
+&nbsp;    @Min(value = 1, message = &quot;Las horas estimadas deben ser mayores que 0&quot;)
+&nbsp;    @Max(value = 10000, message = &quot;Las horas estimadas no pueden superar 10000&quot;)
+&nbsp;    private Integer horasEstimadas;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

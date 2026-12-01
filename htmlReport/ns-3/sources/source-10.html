@@ -1,0 +1,202 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > PagoController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: PagoController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">PagoController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/8)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/8)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.FacturaResponse;
+&nbsp;import co.biolearn.dto.PagoResponse;
+&nbsp;import co.biolearn.dto.PermisosContadorResponse;
+&nbsp;import co.biolearn.dto.RechazoPagoRequest;
+&nbsp;import co.biolearn.security.CustomUserDetails;
+&nbsp;import co.biolearn.service.PagoService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.format.annotation.DateTimeFormat;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.security.core.annotation.AuthenticationPrincipal;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.time.LocalDate;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Pagos y facturas para el contador (Módulo de Pagos, Fase 1). Consultan el contador y el Administrador;
+&nbsp; * confirman, rechazan y reenvían solo los contadores administrador financiero y auxiliar.
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;@Tag(name = &quot;Pagos y facturas (contador)&quot;, description = &quot;Consulta y confirmación de pagos, y facturas emitidas&quot;)
+&nbsp;public class PagoController {
+&nbsp;
+&nbsp;    private final PagoService servicio;
+&nbsp;
+&nbsp;    @GetMapping(&quot;/pagos&quot;)
+&nbsp;    @PreAuthorize(&quot;hasAnyRole(&#39;CONTADOR&#39;,&#39;ADMIN&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Pagos con filtros: estado, medio (tarjeta, pse, nequi, transferencia), búsqueda y fechas (AAAA-MM-DD)&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;PagoResponse&gt;&gt; pagos(@RequestParam(required = false) String estado,
+&nbsp;                                                    @RequestParam(required = false) String medio,
+&nbsp;                                                    @RequestParam(required = false) String busqueda,
+&nbsp;                                                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+&nbsp;                                                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.pagos(estado, medio, busqueda, desde, hasta));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/pagos/permisos&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;CONTADOR&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Rol del contador que inició sesión y si puede confirmar, rechazar y reenviar (el auditor solo consulta)&quot;)
+&nbsp;    public ResponseEntity&lt;PermisosContadorResponse&gt; permisos(@AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.permisos(u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/pagos/{id}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasAnyRole(&#39;CONTADOR&#39;,&#39;ADMIN&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Detalle de un pago con sus cursos y el comprobante&quot;)
+&nbsp;    public ResponseEntity&lt;PagoResponse&gt; pago(@PathVariable Integer id) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.pago(id));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/pagos/{id}/confirmacion&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;CONTADOR&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Confirma una transferencia con comprobante: activa los cursos y emite la factura&quot;)
+&nbsp;    public ResponseEntity&lt;PagoResponse&gt; confirmar(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.confirmar(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/pagos/{id}/rechazo&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;CONTADOR&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Rechaza una transferencia con un motivo; los cursos vuelven al carrito del estudiante&quot;)
+&nbsp;    public ResponseEntity&lt;PagoResponse&gt; rechazar(@PathVariable Integer id, @Valid @RequestBody RechazoPagoRequest request,
+&nbsp;                                                 @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.rechazar(id, request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/facturas&quot;)
+&nbsp;    @PreAuthorize(&quot;hasAnyRole(&#39;CONTADOR&#39;,&#39;ADMIN&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Facturas emitidas con búsqueda (número, estudiante, curso) y fechas (AAAA-MM-DD)&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;FacturaResponse&gt;&gt; facturas(@RequestParam(required = false) String busqueda,
+&nbsp;                                                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+&nbsp;                                                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.facturas(busqueda, desde, hasta));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/facturas/{id}&quot;)
+&nbsp;    @PreAuthorize(&quot;hasAnyRole(&#39;CONTADOR&#39;,&#39;ADMIN&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Detalle de una factura con los datos del emisor guardados al emitirla&quot;)
+&nbsp;    public ResponseEntity&lt;FacturaResponse&gt; factura(@PathVariable Integer id) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.factura(id));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/facturas/{id}/correo&quot;)
+&nbsp;    @PreAuthorize(&quot;hasRole(&#39;CONTADOR&#39;)&quot;)
+&nbsp;    @Operation(summary = &quot;Reenvía la factura al correo del estudiante&quot;)
+&nbsp;    public ResponseEntity&lt;FacturaResponse&gt; correo(@PathVariable Integer id, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(servicio.enviarFactura(id, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

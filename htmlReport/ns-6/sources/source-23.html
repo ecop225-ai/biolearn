@@ -1,0 +1,116 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ConsecutivoNotaCredito</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.model</a>
+</div>
+
+<h1>Coverage Summary for Class: ConsecutivoNotaCredito (co.biolearn.model)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">ConsecutivoNotaCredito$HibernateInstantiator$0czsrU5G</td>
+  </tr>
+  <tr>
+    <td class="name">ConsecutivoNotaCredito$HibernateInstantiator$84nxYPrs</td>
+  </tr>
+  <tr>
+    <td class="name">ConsecutivoNotaCredito$HibernateInstantiator$CuhxkQbT</td>
+  </tr>
+  <tr>
+    <td class="name">ConsecutivoNotaCredito$HibernateInstantiator$cuMgxf2Y</td>
+  </tr>
+  <tr>
+    <td class="name">ConsecutivoNotaCredito$HibernateInstantiator$Vr6VD3Kn</td>
+  </tr>
+  <tr>
+    <td class="name">ConsecutivoNotaCredito$HibernateProxy$2HGY4uSp</td>
+  </tr>
+  <tr>
+    <td class="name">ConsecutivoNotaCredito$HibernateProxy$CVypK1OT</td>
+  </tr>
+  <tr>
+    <td class="name">ConsecutivoNotaCredito$HibernateProxy$DNLqPlYe</td>
+  </tr>
+  <tr>
+    <td class="name">ConsecutivoNotaCredito$HibernateProxy$Lzaf922e</td>
+  </tr>
+  <tr>
+    <td class="name">ConsecutivoNotaCredito$HibernateProxy$OZEA0YJA</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.model;
+&nbsp;
+&nbsp;import jakarta.persistence.*;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;/** Último número de nota crédito emitido en un año (migración 008). */
+&nbsp;@Entity
+&nbsp;@Table(name = &quot;consecutivo_nota_credito&quot;)
+&nbsp;@Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;public class ConsecutivoNotaCredito {
+&nbsp;
+&nbsp;    @Id
+&nbsp;    @Column(name = &quot;anio&quot;)
+&nbsp;    private Integer anio;
+&nbsp;
+&nbsp;    @Column(name = &quot;ultimo&quot;, nullable = false)
+&nbsp;    private Integer ultimo;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

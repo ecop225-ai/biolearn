@@ -1,0 +1,101 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ActividadRepository</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.repository</a>
+</div>
+
+<h1>Coverage Summary for Class: ActividadRepository (co.biolearn.repository)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">ActividadRepository$MockitoMock$KrtchILa</td>
+  </tr>
+  <tr>
+    <td class="name">ActividadRepository$MockitoMock$KrtchILa$auxiliary$19JzJwAq</td>
+  </tr>
+  <tr>
+    <td class="name">ActividadRepository$MockitoMock$KrtchILa$auxiliary$ZRxFZYrq</td>
+  </tr>
+  <tr>
+    <td class="name">ActividadRepository$MockitoMock$sHwjr1c7</td>
+  </tr>
+  <tr>
+    <td class="name">ActividadRepository$MockitoMock$sHwjr1c7$auxiliary$2o8J7tHr</td>
+  </tr>
+  <tr>
+    <td class="name">ActividadRepository$MockitoMock$sHwjr1c7$auxiliary$PzZZvSNz</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.repository;
+&nbsp;
+&nbsp;import co.biolearn.model.Actividad;
+&nbsp;import org.springframework.data.jpa.repository.JpaRepository;
+&nbsp;
+&nbsp;import java.util.Collection;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;public interface ActividadRepository extends JpaRepository&lt;Actividad, Integer&gt; {
+&nbsp;
+&nbsp;    List&lt;Actividad&gt; findByLeccion_IdOrderByFechaLimiteAscIdAsc(Integer idLeccion);
+&nbsp;
+&nbsp;    /** Actividades visibles para los estudiantes de un curso (lección activa y actividad activa o cerrada). */
+&nbsp;    List&lt;Actividad&gt; findByLeccion_Curso_IdAndLeccion_EstadoAndEstadoInOrderByFechaLimiteAscIdAsc(Integer idCurso, String estadoLeccion, Collection&lt;String&gt; estados);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,221 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > CursoController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: CursoController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">CursoController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/11)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/2)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/12)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.security.CustomUserDetails;
+&nbsp;import co.biolearn.service.CursoService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.security.core.annotation.AuthenticationPrincipal;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Gestión de cursos del Administrador (Fase 1 del módulo de Cursos).
+&nbsp; * No existe borrado físico: un curso se archiva con PATCH /{id}/estado.
+&nbsp; * Los ids de docente que reciben y devuelven estos endpoints son ids de USUARIO (los de la Gestión de usuarios).
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api/cursos&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;@PreAuthorize(&quot;hasRole(&#39;ADMIN&#39;)&quot;)
+&nbsp;@Tag(name = &quot;Cursos&quot;, description = &quot;Gestión de cursos: datos, estados, docentes, horarios e instituciones (exclusivo del Administrador)&quot;)
+&nbsp;public class CursoController {
+&nbsp;
+&nbsp;    private final CursoService cursoService;
+&nbsp;
+&nbsp;    @GetMapping
+&nbsp;    @Operation(summary = &quot;Lista los cursos; filtros opcionales por estado, área, grado, docente titular (id de usuario) y búsqueda sin tildes&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;CursoResponse&gt;&gt; listar(@RequestParam(required = false) String estado,
+&nbsp;                                                      @RequestParam(required = false) Integer idArea,
+&nbsp;                                                      @RequestParam(required = false) Integer idGrado,
+&nbsp;                                                      @RequestParam(required = false) Integer idDocente,
+&nbsp;                                                      @RequestParam(required = false) String busqueda) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(cursoService.listar(estado, idArea, idGrado, idDocente, busqueda));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/{id}&quot;)
+&nbsp;    @Operation(summary = &quot;Consulta el detalle de un curso con sus docentes, horarios, instituciones y lo que le falta para publicarse&quot;)
+&nbsp;    public ResponseEntity&lt;CursoResponse&gt; obtener(@PathVariable Integer id) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(cursoService.obtener(id));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping
+&nbsp;    @Operation(summary = &quot;Crea un curso en borrador; nombre, área y grado son obligatorios y el docente titular es opcional&quot;)
+&nbsp;    public ResponseEntity&lt;CursoResponse&gt; crear(@Valid @RequestBody CrearCursoRequest request,
+&nbsp;                                               @AuthenticationPrincipal CustomUserDetails admin) {
+<b class="nc">&nbsp;        return ResponseEntity.status(HttpStatus.CREATED)</b>
+<b class="nc">&nbsp;                .body(cursoService.crear(request, admin != null ? admin.getUsuario().getId() : null));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/{id}&quot;)
+&nbsp;    @Operation(summary = &quot;Edita un curso (solo los campos enviados); incluye el cambio de docente titular. No aplica a cursos archivados&quot;)
+&nbsp;    public ResponseEntity&lt;CursoResponse&gt; actualizar(@PathVariable Integer id, @Valid @RequestBody ActualizarCursoRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(cursoService.actualizar(id, request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PatchMapping(&quot;/{id}/estado&quot;)
+&nbsp;    @Operation(summary = &quot;Cambia el estado: publicar (activo), cerrar, reabrir, archivar o restaurar (borrador)&quot;)
+&nbsp;    public ResponseEntity&lt;CursoResponse&gt; cambiarEstado(@PathVariable Integer id, @Valid @RequestBody CambiarEstadoRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(cursoService.cambiarEstado(id, request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/{id}/docentes&quot;)
+&nbsp;    @Operation(summary = &quot;Agrega un docente colaborador o invitado al curso&quot;)
+&nbsp;    public ResponseEntity&lt;CursoResponse&gt; agregarDocente(@PathVariable Integer id, @Valid @RequestBody AgregarDocenteCursoRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(cursoService.agregarDocente(id, request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @DeleteMapping(&quot;/{id}/docentes/{idDocente}&quot;)
+&nbsp;    @Operation(summary = &quot;Retira a un docente colaborador o invitado (queda inactivo en el historial); el titular no se retira aquí&quot;)
+&nbsp;    public ResponseEntity&lt;CursoResponse&gt; retirarDocente(@PathVariable Integer id, @PathVariable Integer idDocente) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(cursoService.retirarDocente(id, idDocente));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PutMapping(&quot;/{id}/horarios&quot;)
+&nbsp;    @Operation(summary = &quot;Define los horarios del curso; reemplaza la lista completa (horas en formato HH:mm, sin cruces el mismo día)&quot;)
+&nbsp;    public ResponseEntity&lt;CursoResponse&gt; definirHorarios(@PathVariable Integer id, @Valid @RequestBody HorariosCursoRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(cursoService.definirHorarios(id, request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/{id}/instituciones&quot;)
+&nbsp;    @Operation(summary = &quot;Registra que una institución activa contrata el curso&quot;)
+&nbsp;    public ResponseEntity&lt;CursoResponse&gt; contratar(@PathVariable Integer id, @Valid @RequestBody ContratarCursoRequest request) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(cursoService.contratar(id, request));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @DeleteMapping(&quot;/{id}/instituciones/{idInstitucion}&quot;)
+&nbsp;    @Operation(summary = &quot;Quita la contratación del curso para una institución&quot;)
+&nbsp;    public ResponseEntity&lt;CursoResponse&gt; quitarContratacion(@PathVariable Integer id, @PathVariable Integer idInstitucion) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(cursoService.quitarContratacion(id, idInstitucion));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/{id}/instituciones/{idInstitucion}/codigo&quot;)
+&nbsp;    @io.swagger.v3.oas.annotations.Operation(summary = &quot;Genera un código de inscripción nuevo para la contratación (Fase 3)&quot;)
+&nbsp;    public ResponseEntity&lt;CursoResponse&gt; regenerarCodigo(@PathVariable Integer id, @PathVariable Integer idInstitucion) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(cursoService.regenerarCodigo(id, idInstitucion));</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

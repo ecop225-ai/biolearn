@@ -1,0 +1,204 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > FinanzasController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: FinanzasController (co.biolearn.controller)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">FinanzasController</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/10)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    0%
+  </span>
+  <span class="absValue">
+    (0/15)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.controller;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.security.CustomUserDetails;
+&nbsp;import co.biolearn.service.FinanzasService;
+&nbsp;import co.biolearn.service.ReporteFinancieroService;
+&nbsp;import io.swagger.v3.oas.annotations.Operation;
+&nbsp;import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+&nbsp;import io.swagger.v3.oas.annotations.tags.Tag;
+&nbsp;import jakarta.validation.Valid;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.http.ContentDisposition;
+&nbsp;import org.springframework.http.HttpHeaders;
+&nbsp;import org.springframework.http.MediaType;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.security.access.prepost.PreAuthorize;
+&nbsp;import org.springframework.security.core.annotation.AuthenticationPrincipal;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/**
+&nbsp; * Pagos, Fase 3: inicio del contador, datos de facturación y de recaudo, y reportes financieros.
+&nbsp; * Consultan el contador (los tres roles) y el Administrador; editan los datos el Administrador y el administrador financiero.
+&nbsp; */
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api/finanzas&quot;)
+&nbsp;@RequiredArgsConstructor
+&nbsp;@SecurityRequirement(name = &quot;bearerAuth&quot;)
+&nbsp;@PreAuthorize(&quot;hasAnyRole(&#39;CONTADOR&#39;,&#39;ADMIN&#39;)&quot;)
+&nbsp;@Tag(name = &quot;Finanzas: datos y reportes&quot;, description = &quot;Inicio del contador, datos de facturación y recaudo, y reportes financieros&quot;)
+&nbsp;public class FinanzasController {
+&nbsp;
+<b class="nc">&nbsp;    static final MediaType XLSX = MediaType.parseMediaType(&quot;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet&quot;);</b>
+&nbsp;
+&nbsp;    private final FinanzasService finanzas;
+&nbsp;    private final ReporteFinancieroService reportes;
+&nbsp;
+&nbsp;    @GetMapping(&quot;/resumen&quot;)
+&nbsp;    @Operation(summary = &quot;Cifras del mes, pendientes (transferencias por confirmar, reembolsos por revisar y por devolver), últimos 6 meses y movimientos&quot;)
+&nbsp;    public ResponseEntity&lt;ResumenFinancieroResponse&gt; resumen() {
+<b class="nc">&nbsp;        return ResponseEntity.ok(finanzas.resumen());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/configuracion&quot;)
+&nbsp;    @Operation(summary = &quot;Datos de facturación y de recaudo vigentes, y si quien consulta puede editarlos&quot;)
+&nbsp;    public ResponseEntity&lt;ConfiguracionFinancieraResponse&gt; configuracion(@AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(finanzas.configuracion(u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PutMapping(&quot;/datos-facturacion&quot;)
+&nbsp;    @Operation(summary = &quot;Guarda una versión nueva de los datos del emisor (Administrador y administrador financiero)&quot;)
+&nbsp;    public ResponseEntity&lt;DatosFacturacionResponse&gt; facturacion(@Valid @RequestBody DatosFacturacionRequest request,
+&nbsp;                                                                @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(finanzas.actualizarFacturacion(request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/datos-facturacion/historial&quot;)
+&nbsp;    @Operation(summary = &quot;Versiones de los datos de facturación, de la vigente a la más antigua&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;DatosFacturacionResponse&gt;&gt; historialFacturacion() {
+<b class="nc">&nbsp;        return ResponseEntity.ok(finanzas.historialFacturacion());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PutMapping(&quot;/datos-recaudo&quot;)
+&nbsp;    @Operation(summary = &quot;Guarda una versión nueva de la cuenta y el Nequi para transferencias (Administrador y administrador financiero)&quot;)
+&nbsp;    public ResponseEntity&lt;DatosRecaudoResponse&gt; recaudo(@Valid @RequestBody DatosRecaudoRequest request,
+&nbsp;                                                        @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(finanzas.actualizarRecaudo(request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/datos-recaudo/historial&quot;)
+&nbsp;    @Operation(summary = &quot;Versiones de la cuenta de recaudo, de la vigente a la más antigua&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;DatosRecaudoResponse&gt;&gt; historialRecaudo() {
+<b class="nc">&nbsp;        return ResponseEntity.ok(finanzas.historialRecaudo());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/reportes&quot;)
+&nbsp;    @Operation(summary = &quot;Genera un reporte (ingresos, facturas, reembolsos o general) para la vista imprimible / PDF y lo registra&quot;)
+&nbsp;    public ResponseEntity&lt;ReporteFinancieroResponse&gt; reporte(@Valid @RequestBody ReporteRequest request,
+&nbsp;                                                             @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        return ResponseEntity.ok(reportes.generar(request, u.getUsuario()));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @PostMapping(&quot;/reportes/excel&quot;)
+&nbsp;    @Operation(summary = &quot;Genera el reporte en Excel (.xlsx) y lo registra&quot;)
+&nbsp;    public ResponseEntity&lt;byte[]&gt; excel(@Valid @RequestBody ReporteRequest request, @AuthenticationPrincipal CustomUserDetails u) {
+<b class="nc">&nbsp;        byte[] archivo = reportes.excel(request, u.getUsuario());</b>
+<b class="nc">&nbsp;        String nombre = &quot;BioLearn_&quot; + request.getTipo() + &quot;_&quot; + request.getDesde() + &quot;_&quot; + request.getHasta() + &quot;.xlsx&quot;;</b>
+<b class="nc">&nbsp;        return ResponseEntity.ok().contentType(XLSX)</b>
+<b class="nc">&nbsp;                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nombre).build().toString())</b>
+<b class="nc">&nbsp;                .header(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, HttpHeaders.CONTENT_DISPOSITION)</b>
+<b class="nc">&nbsp;                .body(archivo);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @GetMapping(&quot;/reportes/historial&quot;)
+&nbsp;    @Operation(summary = &quot;Últimos 50 reportes generados con su motivo y autor&quot;)
+&nbsp;    public ResponseEntity&lt;List&lt;HistorialReporteResponse&gt;&gt; historial() {
+<b class="nc">&nbsp;        return ResponseEntity.ok(reportes.historial());</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

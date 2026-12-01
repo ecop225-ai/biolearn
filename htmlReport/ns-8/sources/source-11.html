@@ -1,0 +1,101 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > CatalogoService</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service</a>
+</div>
+
+<h1>Coverage Summary for Class: CatalogoService (co.biolearn.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">CatalogoService</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service;
+&nbsp;
+&nbsp;import co.biolearn.dto.AreaRequest;
+&nbsp;import co.biolearn.dto.AreaResponse;
+&nbsp;import co.biolearn.dto.CambiarEstadoRequest;
+&nbsp;import co.biolearn.dto.GradoRequest;
+&nbsp;import co.biolearn.dto.GradoResponse;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;public interface CatalogoService {
+&nbsp;
+&nbsp;    /** @param soloActivos true para los listados públicos (formulario de registro) */
+&nbsp;    List&lt;GradoResponse&gt; listarGrados(boolean soloActivos);
+&nbsp;
+&nbsp;    GradoResponse obtenerGrado(Integer id);
+&nbsp;
+&nbsp;    GradoResponse crearGrado(GradoRequest request);
+&nbsp;
+&nbsp;    GradoResponse actualizarGrado(Integer id, GradoRequest request);
+&nbsp;
+&nbsp;    GradoResponse cambiarEstadoGrado(Integer id, CambiarEstadoRequest request);
+&nbsp;
+&nbsp;    List&lt;AreaResponse&gt; listarAreas(boolean soloActivos);
+&nbsp;
+&nbsp;    AreaResponse obtenerArea(Integer id);
+&nbsp;
+&nbsp;    AreaResponse crearArea(AreaRequest request);
+&nbsp;
+&nbsp;    AreaResponse actualizarArea(Integer id, AreaRequest request);
+&nbsp;
+&nbsp;    AreaResponse cambiarEstadoArea(Integer id, CambiarEstadoRequest request);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

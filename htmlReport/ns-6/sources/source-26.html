@@ -1,0 +1,128 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > PagoInscripcion</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.model</a>
+</div>
+
+<h1>Coverage Summary for Class: PagoInscripcion (co.biolearn.model)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">PagoInscripcion$HibernateInstantiator$48vRRNEI</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcion$HibernateInstantiator$eLpU4UTU</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcion$HibernateInstantiator$n8kj5KdI</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcion$HibernateInstantiator$omtDWymu</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcion$HibernateInstantiator$RiLV1ldx</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcion$HibernateProxy$03Urot7b</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcion$HibernateProxy$Ae5G37VW</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcion$HibernateProxy$CxiZ5LI6</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcion$HibernateProxy$UQdMYGKu</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcion$HibernateProxy$wIeJDrBN</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.model;
+&nbsp;
+&nbsp;import jakarta.persistence.*;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;import java.math.BigDecimal;
+&nbsp;
+&nbsp;/** Línea del pago: una inscripción con el precio del curso vigente al pagar. */
+&nbsp;@Entity
+&nbsp;@Table(name = &quot;pago_inscripcion&quot;)
+&nbsp;@Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;public class PagoInscripcion {
+&nbsp;
+&nbsp;    @Id
+&nbsp;    @GeneratedValue(strategy = GenerationType.IDENTITY)
+&nbsp;    @Column(name = &quot;id_pago_inscripcion&quot;)
+&nbsp;    private Integer id;
+&nbsp;
+&nbsp;    @ManyToOne(fetch = FetchType.LAZY)
+&nbsp;    @JoinColumn(name = &quot;id_pago&quot;, nullable = false)
+&nbsp;    @ToString.Exclude @EqualsAndHashCode.Exclude
+&nbsp;    private Pago pago;
+&nbsp;
+&nbsp;    @ManyToOne(fetch = FetchType.LAZY)
+&nbsp;    @JoinColumn(name = &quot;id_inscripcion&quot;, nullable = false)
+&nbsp;    private Inscripcion inscripcion;
+&nbsp;
+&nbsp;    @Column(name = &quot;monto_asignado&quot;, nullable = false, precision = 12, scale = 2)
+&nbsp;    private BigDecimal montoAsignado;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

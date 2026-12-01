@@ -1,0 +1,532 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ReporteFinancieroServiceImpl</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service.impl</a>
+</div>
+
+<h1>Coverage Summary for Class: ReporteFinancieroServiceImpl (co.biolearn.service.impl)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">ReporteFinancieroServiceImpl</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (35/35)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    79,6%
+  </span>
+  <span class="absValue">
+    (86/108)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    98,7%
+  </span>
+  <span class="absValue">
+    (236/239)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service.impl;
+&nbsp;
+&nbsp;import co.biolearn.dto.HistorialReporteResponse;
+&nbsp;import co.biolearn.dto.ReporteFinancieroResponse;
+&nbsp;import co.biolearn.dto.ReporteFinancieroResponse.Columna;
+&nbsp;import co.biolearn.dto.ReporteFinancieroResponse.Indicador;
+&nbsp;import co.biolearn.dto.ReporteFinancieroResponse.Tabla;
+&nbsp;import co.biolearn.dto.ReporteRequest;
+&nbsp;import co.biolearn.model.*;
+&nbsp;import co.biolearn.repository.*;
+&nbsp;import co.biolearn.service.ReporteFinancieroService;
+&nbsp;import co.biolearn.service.XlsxWriter;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;import org.springframework.transaction.annotation.Transactional;
+&nbsp;
+&nbsp;import java.math.BigDecimal;
+&nbsp;import java.math.RoundingMode;
+&nbsp;import java.time.LocalDate;
+&nbsp;import java.time.LocalDateTime;
+&nbsp;import java.time.YearMonth;
+&nbsp;import java.time.format.DateTimeFormatter;
+&nbsp;import java.time.temporal.ChronoUnit;
+&nbsp;import java.util.*;
+&nbsp;import java.util.function.Function;
+&nbsp;import java.util.stream.Collectors;
+&nbsp;
+&nbsp;/**
+&nbsp; * Pagos, Fase 3. Reportes financieros por período, en la vista imprimible (PDF) y en Excel:
+&nbsp; * &lt;ul&gt;
+&nbsp; *   &lt;li&gt;&lt;b&gt;ingresos&lt;/b&gt;: pagos aprobados (por fecha de pago), por medio y por curso, con lo reembolsado de cada pago;&lt;/li&gt;
+&nbsp; *   &lt;li&gt;&lt;b&gt;facturas&lt;/b&gt;: facturas emitidas con sus notas crédito y el saldo;&lt;/li&gt;
+&nbsp; *   &lt;li&gt;&lt;b&gt;reembolsos&lt;/b&gt;: solicitudes del período por estado, con la nota crédito y la devolución;&lt;/li&gt;
+&nbsp; *   &lt;li&gt;&lt;b&gt;general&lt;/b&gt;: indicadores, mes a mes, medios de pago, cursos y estado de los pagos.&lt;/li&gt;
+&nbsp; * &lt;/ul&gt;
+&nbsp; * Los números de cuenta salen siempre enmascarados. Cada reporte queda registrado con su motivo y su autor.
+&nbsp; */
+&nbsp;@Service
+&nbsp;@RequiredArgsConstructor
+&nbsp;public class ReporteFinancieroServiceImpl implements ReporteFinancieroService {
+&nbsp;
+<b class="fc">&nbsp;    static final Map&lt;String, String&gt; TIPOS = Map.of(</b>
+&nbsp;            &quot;ingresos&quot;, &quot;Reporte de ingresos&quot;, &quot;facturas&quot;, &quot;Estado de facturas&quot;,
+&nbsp;            &quot;reembolsos&quot;, &quot;Reembolsos&quot;, &quot;general&quot;, &quot;Reporte financiero general&quot;);
+&nbsp;    static final int DIAS_MAXIMOS = 366;
+<b class="fc">&nbsp;    private static final List&lt;String&gt; APROBADOS = List.of(&quot;aprobado&quot;, &quot;reembolsado&quot;);</b>
+<b class="fc">&nbsp;    private static final Set&lt;String&gt; CON_NOTA = Set.of(&quot;aprobado&quot;, &quot;devuelto&quot;);</b>
+<b class="fc">&nbsp;    private static final Map&lt;String, String&gt; ESTADOS_REEMBOLSO = new LinkedHashMap&lt;&gt;();</b>
+<b class="fc">&nbsp;    private static final Map&lt;String, String&gt; ESTADOS_PAGO = new LinkedHashMap&lt;&gt;();</b>
+&nbsp;    static {
+<b class="fc">&nbsp;        ESTADOS_REEMBOLSO.put(&quot;solicitado&quot;, &quot;En revisión&quot;); ESTADOS_REEMBOLSO.put(&quot;aprobado&quot;, &quot;Por devolver&quot;);</b>
+<b class="fc">&nbsp;        ESTADOS_REEMBOLSO.put(&quot;devuelto&quot;, &quot;Devuelto&quot;); ESTADOS_REEMBOLSO.put(&quot;rechazado&quot;, &quot;Rechazado&quot;);</b>
+<b class="fc">&nbsp;        ESTADOS_REEMBOLSO.put(&quot;cancelado&quot;, &quot;Cancelado&quot;);</b>
+<b class="fc">&nbsp;        ESTADOS_PAGO.put(&quot;aprobado&quot;, &quot;Aprobado&quot;); ESTADOS_PAGO.put(&quot;reembolsado&quot;, &quot;Reembolsado&quot;);</b>
+<b class="fc">&nbsp;        ESTADOS_PAGO.put(&quot;pendiente&quot;, &quot;Pendiente&quot;); ESTADOS_PAGO.put(&quot;rechazado&quot;, &quot;Rechazado&quot;);</b>
+<b class="fc">&nbsp;        ESTADOS_PAGO.put(&quot;cancelado&quot;, &quot;Cancelado&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private final PagoRepository pagoRepository;
+&nbsp;    private final FacturaRepository facturaRepository;
+&nbsp;    private final ReembolsoRepository reembolsoRepository;
+&nbsp;    private final NotaCreditoRepository notaCreditoRepository;
+&nbsp;    private final DatosFacturacionRepository datosFacturacionRepository;
+&nbsp;    private final ReporteFinancieroRepository reporteRepository;
+&nbsp;
+&nbsp;    // ── API ─────────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public ReporteFinancieroResponse generar(ReporteRequest req, Usuario usuario) {
+<b class="fc">&nbsp;        return construir(req, usuario, &quot;pdf&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional
+&nbsp;    public byte[] excel(ReporteRequest req, Usuario usuario) {
+<b class="fc">&nbsp;        return aExcel(construir(req, usuario, &quot;excel&quot;));</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    @Transactional(readOnly = true)
+&nbsp;    public List&lt;HistorialReporteResponse&gt; historial() {
+<b class="fc">&nbsp;        return reporteRepository.findTop50ByOrderByGeneradoEnDescIdDesc().stream().map(r -&gt; HistorialReporteResponse.builder()</b>
+<b class="fc">&nbsp;                .id(r.getId()).tipo(r.getTipo()).tipoNombre(TIPOS.get(r.getTipo())).desde(r.getDesde()).hasta(r.getHasta())</b>
+<b class="fc">&nbsp;                .formato(r.getFormato()).motivo(r.getMotivo()).generadoPor(FinanzasServiceImpl.nombre(r.getUsuario()))</b>
+<b class="fc">&nbsp;                .generadoEn(r.getGeneradoEn()).build()).toList();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── construcción ────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    ReporteFinancieroResponse construir(ReporteRequest req, Usuario usuario, String formato) {
+<b class="fc">&nbsp;        validarPeriodo(req.getDesde(), req.getHasta());</b>
+<b class="fc">&nbsp;        LocalDateTime desde = req.getDesde().atStartOfDay();</b>
+<b class="fc">&nbsp;        LocalDateTime hasta = req.getHasta().plusDays(1).atStartOfDay().minusNanos(1);</b>
+<b class="fc">&nbsp;        ReporteFinanciero registro = reporteRepository.save(ReporteFinanciero.builder().tipo(req.getTipo())</b>
+<b class="fc">&nbsp;                .desde(req.getDesde()).hasta(req.getHasta()).formato(formato).motivo(req.getMotivo().trim()).usuario(usuario).build());</b>
+&nbsp;
+<b class="fc">&nbsp;        ReporteFinancieroResponse r = ReporteFinancieroResponse.builder().idRegistro(registro.getId()).tipo(req.getTipo())</b>
+<b class="fc">&nbsp;                .titulo(TIPOS.get(req.getTipo())).desde(req.getDesde()).hasta(req.getHasta())</b>
+<b class="pc">&nbsp;                .generadoEn(registro.getGeneradoEn() != null ? registro.getGeneradoEn() : LocalDateTime.now())</b>
+<b class="fc">&nbsp;                .generadoPor(FinanzasServiceImpl.nombre(usuario)).motivo(registro.getMotivo())</b>
+<b class="fc">&nbsp;                .indicadores(new ArrayList&lt;&gt;()).tablas(new ArrayList&lt;&gt;()).build();</b>
+<b class="fc">&nbsp;        datosFacturacionRepository.findFirstByOrderByActualizadoEnDescIdDesc().ifPresent(d -&gt; { r.setRazonSocial(d.getRazonSocial()); r.setNit(d.getNit()); });</b>
+&nbsp;
+<b class="pc">&nbsp;        switch (req.getTipo()) {</b>
+<b class="fc">&nbsp;            case &quot;ingresos&quot; -&gt; ingresos(r, desde, hasta);</b>
+<b class="fc">&nbsp;            case &quot;facturas&quot; -&gt; facturas(r, desde, hasta);</b>
+<b class="fc">&nbsp;            case &quot;reembolsos&quot; -&gt; reembolsos(r, desde, hasta);</b>
+<b class="fc">&nbsp;            case &quot;general&quot; -&gt; general(r, desde, hasta);</b>
+<b class="nc">&nbsp;            default -&gt; throw new IllegalArgumentException(&quot;El tipo de reporte debe ser ingresos, facturas, reembolsos o general&quot;);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return r;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    static void validarPeriodo(LocalDate desde, LocalDate hasta) {
+<b class="fc">&nbsp;        if (desde.isAfter(hasta)) throw new IllegalArgumentException(&quot;La fecha inicial no puede ser posterior a la final&quot;);</b>
+<b class="fc">&nbsp;        if (ChronoUnit.DAYS.between(desde, hasta) &gt;= DIAS_MAXIMOS)</b>
+<b class="fc">&nbsp;            throw new IllegalArgumentException(&quot;El período máximo de un reporte es de un año (366 días)&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void ingresos(ReporteFinancieroResponse r, LocalDateTime desde, LocalDateTime hasta) {
+<b class="fc">&nbsp;        List&lt;Pago&gt; pagos = pagoRepository.findByEstadoInAndFechaPagoBetweenOrderByFechaPagoAsc(APROBADOS, desde, hasta);</b>
+<b class="fc">&nbsp;        Map&lt;Integer, BigDecimal&gt; reembolsado = reembolsadoPorPago(pagos);</b>
+<b class="fc">&nbsp;        BigDecimal bruto = suma(pagos, Pago::getMonto);</b>
+<b class="fc">&nbsp;        BigDecimal devuelto = reembolsado.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);</b>
+&nbsp;
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Ingresos brutos&quot;, bruto, &quot;moneda&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Reembolsado (notas crédito)&quot;, devuelto, &quot;moneda&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Ingresos netos&quot;, bruto.subtract(devuelto), &quot;moneda&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Pagos aprobados&quot;, (long) pagos.size(), &quot;numero&quot;));</b>
+<b class="pc">&nbsp;        r.getIndicadores().add(ind(&quot;Valor promedio por pago&quot;, pagos.isEmpty() ? BigDecimal.ZERO</b>
+<b class="fc">&nbsp;                : bruto.divide(BigDecimal.valueOf(pagos.size()), 0, RoundingMode.HALF_UP), &quot;moneda&quot;));</b>
+&nbsp;
+<b class="fc">&nbsp;        r.getTablas().add(porMedio(pagos, bruto));</b>
+<b class="fc">&nbsp;        r.getTablas().add(porCurso(pagos));</b>
+&nbsp;
+<b class="fc">&nbsp;        List&lt;List&lt;Object&gt;&gt; filas = new ArrayList&lt;&gt;();</b>
+<b class="fc">&nbsp;        for (Pago p : pagos) {</b>
+<b class="fc">&nbsp;            BigDecimal reem = reembolsado.getOrDefault(p.getId(), BigDecimal.ZERO);</b>
+<b class="fc">&nbsp;            filas.add(fila(p.getFechaPago(), &quot;#&quot; + p.getId(), numeroFactura(p), estudiante(p.getEstudiante()), correo(p.getEstudiante()),</b>
+<b class="fc">&nbsp;                    cursos(p), medio(p), p.getMonto(), reem, p.getMonto().subtract(reem)));</b>
+&nbsp;        }
+<b class="fc">&nbsp;        BigDecimal netoTotal = bruto.subtract(devuelto);</b>
+<b class="fc">&nbsp;        r.getTablas().add(Tabla.builder().titulo(&quot;Pagos aprobados&quot;).detalle(true)</b>
+<b class="fc">&nbsp;                .columnas(cols(&quot;Fecha de pago:fecha&quot;, &quot;Pago:texto&quot;, &quot;Factura:texto&quot;, &quot;Estudiante:texto&quot;, &quot;Correo:texto&quot;,</b>
+&nbsp;                        &quot;Cursos:texto&quot;, &quot;Medio:texto&quot;, &quot;Monto:moneda&quot;, &quot;Reembolsado:moneda&quot;, &quot;Neto:moneda&quot;))
+<b class="fc">&nbsp;                .filas(filas).total(fila(&quot;Total&quot;, null, null, null, null, null, (long) pagos.size() + &quot; pagos&quot;, bruto, devuelto, netoTotal))</b>
+<b class="fc">&nbsp;                .nota(&quot;Pagos aprobados con fecha de pago dentro del período. «Reembolsado» suma las notas crédito emitidas sobre cada pago.&quot;).build());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void facturas(ReporteFinancieroResponse r, LocalDateTime desde, LocalDateTime hasta) {
+<b class="fc">&nbsp;        List&lt;Factura&gt; facturas = facturaRepository.findByFechaEmisionBetweenOrderByFechaEmisionAsc(desde, hasta);</b>
+<b class="fc">&nbsp;        BigDecimal total = BigDecimal.ZERO, notas = BigDecimal.ZERO;</b>
+<b class="fc">&nbsp;        int conNota = 0;</b>
+<b class="fc">&nbsp;        List&lt;List&lt;Object&gt;&gt; filas = new ArrayList&lt;&gt;();</b>
+<b class="fc">&nbsp;        for (Factura f : facturas) {</b>
+<b class="fc">&nbsp;            List&lt;NotaCredito&gt; ns = notaCreditoRepository.findByFactura_IdOrderByFechaEmisionAsc(f.getId());</b>
+<b class="fc">&nbsp;            BigDecimal valorNotas = suma(ns, NotaCredito::getMontoTotal);</b>
+<b class="fc">&nbsp;            total = total.add(f.getMontoTotal());</b>
+<b class="fc">&nbsp;            notas = notas.add(valorNotas);</b>
+<b class="fc">&nbsp;            if (!ns.isEmpty()) conNota++;</b>
+<b class="fc">&nbsp;            filas.add(fila(f.getFechaEmision(), f.getNumero(), estudiante(f.getEstudiante()), f.getDescripcion(),</b>
+<b class="fc">&nbsp;                    f.getMontoTotal(), ns.isEmpty() ? &quot;—&quot; : ns.stream().map(NotaCredito::getNumero).collect(Collectors.joining(&quot;, &quot;)),</b>
+<b class="fc">&nbsp;                    valorNotas, f.getMontoTotal().subtract(valorNotas),</b>
+<b class="pc">&nbsp;                    valorNotas.signum() == 0 ? &quot;Vigente&quot; : valorNotas.compareTo(f.getMontoTotal()) &gt;= 0 ? &quot;Corregida por completo&quot; : &quot;Corregida en parte&quot;));</b>
+&nbsp;        }
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Facturas emitidas&quot;, (long) facturas.size(), &quot;numero&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Total facturado&quot;, total, &quot;moneda&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Facturas con nota crédito&quot;, (long) conNota, &quot;numero&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Valor de las notas crédito&quot;, notas, &quot;moneda&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Saldo facturado&quot;, total.subtract(notas), &quot;moneda&quot;));</b>
+<b class="fc">&nbsp;        r.getTablas().add(Tabla.builder().titulo(&quot;Facturas emitidas&quot;).detalle(true)</b>
+<b class="fc">&nbsp;                .columnas(cols(&quot;Fecha de emisión:fecha&quot;, &quot;Factura:texto&quot;, &quot;Estudiante:texto&quot;, &quot;Descripción:texto&quot;, &quot;Total:moneda&quot;,</b>
+&nbsp;                        &quot;Notas crédito:texto&quot;, &quot;Valor notas:moneda&quot;, &quot;Saldo:moneda&quot;, &quot;Estado:texto&quot;))
+<b class="fc">&nbsp;                .filas(filas).total(fila(&quot;Total&quot;, (long) facturas.size() + &quot; facturas&quot;, null, null, total, null, notas, total.subtract(notas), null))</b>
+<b class="fc">&nbsp;                .nota(&quot;Facturas emitidas dentro del período; las notas crédito pueden ser de fechas posteriores.&quot;).build());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void reembolsos(ReporteFinancieroResponse r, LocalDateTime desde, LocalDateTime hasta) {
+<b class="fc">&nbsp;        List&lt;Reembolso&gt; rs = reembolsoRepository.findBySolicitadoEnBetweenOrderBySolicitadoEnAsc(desde, hasta);</b>
+<b class="fc">&nbsp;        BigDecimal solicitado = suma(rs, Reembolso::getMonto);</b>
+<b class="fc">&nbsp;        BigDecimal devuelto = suma(rs.stream().filter(x -&gt; &quot;devuelto&quot;.equals(x.getEstado())).toList(), Reembolso::getMonto);</b>
+<b class="fc">&nbsp;        BigDecimal porDevolver = suma(rs.stream().filter(x -&gt; &quot;aprobado&quot;.equals(x.getEstado())).toList(), Reembolso::getMonto);</b>
+<b class="fc">&nbsp;        long automaticas = rs.stream().filter(x -&gt; Boolean.TRUE.equals(x.getAprobacionAutomatica())).count();</b>
+&nbsp;
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Solicitudes&quot;, (long) rs.size(), &quot;numero&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Monto solicitado&quot;, solicitado, &quot;moneda&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Devuelto&quot;, devuelto, &quot;moneda&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Por devolver&quot;, porDevolver, &quot;moneda&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Aprobadas automáticamente&quot;, automaticas, &quot;numero&quot;));</b>
+&nbsp;
+<b class="fc">&nbsp;        List&lt;List&lt;Object&gt;&gt; porEstado = new ArrayList&lt;&gt;();</b>
+<b class="fc">&nbsp;        ESTADOS_REEMBOLSO.forEach((k, nombre) -&gt; {</b>
+<b class="fc">&nbsp;            List&lt;Reembolso&gt; de = rs.stream().filter(x -&gt; k.equals(x.getEstado())).toList();</b>
+<b class="fc">&nbsp;            porEstado.add(fila(nombre, (long) de.size(), suma(de, Reembolso::getMonto)));</b>
+&nbsp;        });
+<b class="fc">&nbsp;        r.getTablas().add(Tabla.builder().titulo(&quot;Por estado&quot;).columnas(cols(&quot;Estado:texto&quot;, &quot;Solicitudes:numero&quot;, &quot;Monto:moneda&quot;))</b>
+<b class="fc">&nbsp;                .filas(porEstado).total(fila(&quot;Total&quot;, (long) rs.size(), solicitado)).build());</b>
+&nbsp;
+<b class="fc">&nbsp;        List&lt;List&lt;Object&gt;&gt; filas = new ArrayList&lt;&gt;();</b>
+<b class="fc">&nbsp;        for (Reembolso x : rs) {</b>
+<b class="fc">&nbsp;            NotaCredito nota = notaCreditoRepository.findByReembolso_Id(x.getId()).orElse(null);</b>
+<b class="fc">&nbsp;            filas.add(fila(x.getSolicitadoEn(), &quot;#&quot; + x.getId(), estudiante(x.getPago().getEstudiante()), &quot;#&quot; + x.getPago().getId() + &quot; · &quot; + medio(x.getPago()),</b>
+<b class="fc">&nbsp;                    x.getItems().stream().map(i -&gt; i.getPagoInscripcion().getInscripcion().getCurso().getNombre()).collect(Collectors.joining(&quot;, &quot;)),</b>
+<b class="fc">&nbsp;                    x.getMonto(), ESTADOS_REEMBOLSO.getOrDefault(x.getEstado(), x.getEstado()),</b>
+<b class="pc">&nbsp;                    Boolean.TRUE.equals(x.getAprobacionAutomatica()) ? &quot;Automática&quot; : x.getContador() != null ? &quot;Contador&quot; : &quot;—&quot;,</b>
+<b class="fc">&nbsp;                    destino(x), nota == null ? &quot;—&quot; : nota.getNumero(), x.getDevueltoEn(), vacio(x.getReferenciaDevolucion()) ? &quot;—&quot; : x.getReferenciaDevolucion()));</b>
+&nbsp;        }
+<b class="fc">&nbsp;        r.getTablas().add(Tabla.builder().titulo(&quot;Solicitudes de reembolso&quot;).detalle(true)</b>
+<b class="fc">&nbsp;                .columnas(cols(&quot;Solicitado:fecha&quot;, &quot;Reembolso:texto&quot;, &quot;Estudiante:texto&quot;, &quot;Pago:texto&quot;, &quot;Cursos:texto&quot;, &quot;Monto:moneda&quot;,</b>
+&nbsp;                        &quot;Estado:texto&quot;, &quot;Aprobación:texto&quot;, &quot;Destino:texto&quot;, &quot;Nota crédito:texto&quot;, &quot;Devuelto:fecha&quot;, &quot;Referencia:texto&quot;))
+<b class="fc">&nbsp;                .filas(filas).total(fila(&quot;Total&quot;, (long) rs.size() + &quot; solicitudes&quot;, null, null, null, solicitado, null, null, null, null, null, null))</b>
+<b class="fc">&nbsp;                .nota(&quot;Solicitudes hechas dentro del período, en cualquier estado. Las cuentas y los Nequi se muestran enmascarados.&quot;).build());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private void general(ReporteFinancieroResponse r, LocalDateTime desde, LocalDateTime hasta) {
+<b class="fc">&nbsp;        List&lt;Pago&gt; aprobados = pagoRepository.findByEstadoInAndFechaPagoBetweenOrderByFechaPagoAsc(APROBADOS, desde, hasta);</b>
+<b class="fc">&nbsp;        List&lt;Reembolso&gt; devueltos = reembolsoRepository.findByEstadoAndDevueltoEnBetween(&quot;devuelto&quot;, desde, hasta);</b>
+<b class="fc">&nbsp;        List&lt;Factura&gt; facturas = facturaRepository.findByFechaEmisionBetweenOrderByFechaEmisionAsc(desde, hasta);</b>
+<b class="fc">&nbsp;        List&lt;Pago&gt; creados = pagoRepository.findAll().stream()</b>
+<b class="pc">&nbsp;                .filter(p -&gt; p.getCreadoEn() != null &amp;&amp; !p.getCreadoEn().isBefore(desde) &amp;&amp; !p.getCreadoEn().isAfter(hasta)).toList();</b>
+<b class="fc">&nbsp;        List&lt;NotaCredito&gt; notas = notaCreditoRepository.findAll().stream()</b>
+<b class="pc">&nbsp;                .filter(n -&gt; n.getFechaEmision() != null &amp;&amp; !n.getFechaEmision().isBefore(desde) &amp;&amp; !n.getFechaEmision().isAfter(hasta)).toList();</b>
+<b class="fc">&nbsp;        BigDecimal bruto = suma(aprobados, Pago::getMonto);</b>
+<b class="fc">&nbsp;        BigDecimal devuelto = suma(devueltos, Reembolso::getMonto);</b>
+<b class="fc">&nbsp;        long porConfirmar = creados.stream().filter(p -&gt; &quot;pendiente&quot;.equals(p.getEstado()) &amp;&amp; &quot;transferencia&quot;.equals(p.getMedioPago())).count();</b>
+&nbsp;
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Ingresos brutos&quot;, bruto, &quot;moneda&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Dinero devuelto&quot;, devuelto, &quot;moneda&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Ingresos netos&quot;, bruto.subtract(devuelto), &quot;moneda&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Facturas emitidas&quot;, (long) facturas.size(), &quot;numero&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Notas crédito emitidas&quot;, (long) notas.size(), &quot;numero&quot;));</b>
+<b class="fc">&nbsp;        r.getIndicadores().add(ind(&quot;Transferencias por confirmar&quot;, porConfirmar, &quot;numero&quot;));</b>
+&nbsp;
+&nbsp;        // Mes a mes
+<b class="fc">&nbsp;        Map&lt;YearMonth, BigDecimal[]&gt; meses = new TreeMap&lt;&gt;();</b>
+<b class="fc">&nbsp;        for (YearMonth m = YearMonth.from(desde); !m.isAfter(YearMonth.from(hasta)); m = m.plusMonths(1))</b>
+<b class="fc">&nbsp;            meses.put(m, new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO});</b>
+<b class="fc">&nbsp;        aprobados.forEach(p -&gt; meses.computeIfPresent(YearMonth.from(p.getFechaPago()), (k, v) -&gt; { v[0] = v[0].add(BigDecimal.ONE); v[1] = v[1].add(p.getMonto()); return v; }));</b>
+<b class="fc">&nbsp;        devueltos.forEach(x -&gt; meses.computeIfPresent(YearMonth.from(x.getDevueltoEn()), (k, v) -&gt; { v[2] = v[2].add(x.getMonto()); return v; }));</b>
+<b class="fc">&nbsp;        DateTimeFormatter fm = DateTimeFormatter.ofPattern(&quot;MMMM yyyy&quot;, Locale.forLanguageTag(&quot;es-CO&quot;));</b>
+<b class="fc">&nbsp;        List&lt;List&lt;Object&gt;&gt; filasMes = new ArrayList&lt;&gt;();</b>
+<b class="fc">&nbsp;        meses.forEach((m, v) -&gt; filasMes.add(fila(capital(m.format(fm)), v[0].longValue(), v[1], v[2], v[1].subtract(v[2]))));</b>
+<b class="fc">&nbsp;        r.getTablas().add(Tabla.builder().titulo(&quot;Mes a mes&quot;).columnas(cols(&quot;Mes:texto&quot;, &quot;Pagos:numero&quot;, &quot;Ingresos:moneda&quot;, &quot;Devuelto:moneda&quot;, &quot;Neto:moneda&quot;))</b>
+<b class="fc">&nbsp;                .filas(filasMes).total(fila(&quot;Total&quot;, (long) aprobados.size(), bruto, devuelto, bruto.subtract(devuelto))).build());</b>
+&nbsp;
+<b class="fc">&nbsp;        r.getTablas().add(porMedio(aprobados, bruto));</b>
+&nbsp;
+<b class="fc">&nbsp;        List&lt;List&lt;Object&gt;&gt; porEstado = new ArrayList&lt;&gt;();</b>
+<b class="fc">&nbsp;        ESTADOS_PAGO.forEach((k, nombre) -&gt; {</b>
+<b class="fc">&nbsp;            List&lt;Pago&gt; de = creados.stream().filter(p -&gt; k.equals(p.getEstado())).toList();</b>
+<b class="fc">&nbsp;            porEstado.add(fila(nombre, (long) de.size(), suma(de, Pago::getMonto)));</b>
+&nbsp;        });
+<b class="fc">&nbsp;        r.getTablas().add(Tabla.builder().titulo(&quot;Pagos creados en el período por estado&quot;)</b>
+<b class="fc">&nbsp;                .columnas(cols(&quot;Estado:texto&quot;, &quot;Pagos:numero&quot;, &quot;Monto:moneda&quot;)).filas(porEstado)</b>
+<b class="fc">&nbsp;                .total(fila(&quot;Total&quot;, (long) creados.size(), suma(creados, Pago::getMonto))).build());</b>
+&nbsp;
+<b class="fc">&nbsp;        Tabla cursos = porCurso(aprobados);</b>
+<b class="fc">&nbsp;        cursos.setTitulo(&quot;Cursos con más ingresos&quot;);</b>
+<b class="pc">&nbsp;        if (cursos.getFilas().size() &gt; 10) cursos.setFilas(new ArrayList&lt;&gt;(cursos.getFilas().subList(0, 10)));</b>
+<b class="fc">&nbsp;        cursos.setTotal(null);</b>
+<b class="fc">&nbsp;        cursos.setNota(&quot;Los 10 cursos con más ingresos del período.&quot;);</b>
+<b class="fc">&nbsp;        r.getTablas().add(cursos);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── tablas comunes ──────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    private Tabla porMedio(List&lt;Pago&gt; pagos, BigDecimal bruto) {
+<b class="fc">&nbsp;        Map&lt;String, List&lt;Pago&gt;&gt; por = pagos.stream().collect(Collectors.groupingBy(this::medio, TreeMap::new, Collectors.toList()));</b>
+<b class="fc">&nbsp;        List&lt;List&lt;Object&gt;&gt; filas = new ArrayList&lt;&gt;();</b>
+<b class="fc">&nbsp;        por.forEach((m, ps) -&gt; {</b>
+<b class="fc">&nbsp;            BigDecimal monto = suma(ps, Pago::getMonto);</b>
+<b class="fc">&nbsp;            filas.add(fila(m, (long) ps.size(), monto, porcentaje(monto, bruto)));</b>
+&nbsp;        });
+<b class="fc">&nbsp;        return Tabla.builder().titulo(&quot;Por medio de pago&quot;).columnas(cols(&quot;Medio:texto&quot;, &quot;Pagos:numero&quot;, &quot;Monto:moneda&quot;, &quot;Participación:porcentaje&quot;))</b>
+<b class="pc">&nbsp;                .filas(filas).total(fila(&quot;Total&quot;, (long) pagos.size(), bruto, bruto.signum() == 0 ? BigDecimal.ZERO : BigDecimal.ONE)).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private Tabla porCurso(List&lt;Pago&gt; pagos) {
+<b class="fc">&nbsp;        Map&lt;String, BigDecimal[]&gt; por = new HashMap&lt;&gt;();</b>
+<b class="fc">&nbsp;        for (Pago p : pagos)</b>
+<b class="fc">&nbsp;            for (PagoInscripcion it : p.getItems()) {</b>
+<b class="fc">&nbsp;                String c = it.getInscripcion().getCurso().getNombre();</b>
+<b class="fc">&nbsp;                BigDecimal[] v = por.computeIfAbsent(c, k -&gt; new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});</b>
+<b class="fc">&nbsp;                v[0] = v[0].add(BigDecimal.ONE);</b>
+<b class="fc">&nbsp;                v[1] = v[1].add(it.getMontoAsignado());</b>
+&nbsp;            }
+<b class="fc">&nbsp;        List&lt;List&lt;Object&gt;&gt; filas = por.entrySet().stream()</b>
+<b class="fc">&nbsp;                .sorted(Comparator.comparing((Map.Entry&lt;String, BigDecimal[]&gt; e) -&gt; e.getValue()[1]).reversed().thenComparing(Map.Entry::getKey))</b>
+<b class="fc">&nbsp;                .map(e -&gt; fila(e.getKey(), e.getValue()[0].longValue(), e.getValue()[1])).collect(Collectors.toCollection(ArrayList::new));</b>
+<b class="fc">&nbsp;        return Tabla.builder().titulo(&quot;Por curso&quot;).columnas(cols(&quot;Curso:texto&quot;, &quot;Inscripciones pagadas:numero&quot;, &quot;Monto:moneda&quot;))</b>
+<b class="fc">&nbsp;                .filas(filas).total(fila(&quot;Total&quot;, filas.stream().mapToLong(f -&gt; (Long) f.get(1)).sum(),</b>
+<b class="fc">&nbsp;                        filas.stream().map(f -&gt; (BigDecimal) f.get(2)).reduce(BigDecimal.ZERO, BigDecimal::add))).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── Excel ───────────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    static byte[] aExcel(ReporteFinancieroResponse r) {
+<b class="fc">&nbsp;        XlsxWriter x = new XlsxWriter();</b>
+<b class="fc">&nbsp;        XlsxWriter.Hoja h = x.hoja(&quot;Resumen&quot;, 36, 22, 20, 20, 16);</b>
+<b class="fc">&nbsp;        DateTimeFormatter f = DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;);</b>
+<b class="pc">&nbsp;        h.titulo(r.getTitulo() + (r.getRazonSocial() == null ? &quot;&quot; : &quot; — &quot; + r.getRazonSocial()));</b>
+<b class="pc">&nbsp;        h.nota((r.getNit() == null ? &quot;&quot; : &quot;NIT &quot; + r.getNit() + &quot; · &quot;) + &quot;Período: &quot; + r.getDesde().format(f) + &quot; a &quot; + r.getHasta().format(f));</b>
+<b class="fc">&nbsp;        h.nota(&quot;Generado por &quot; + r.getGeneradoPor() + &quot; el &quot; + r.getGeneradoEn().format(DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy HH:mm&quot;))</b>
+<b class="fc">&nbsp;                + &quot; · Motivo: &quot; + r.getMotivo());</b>
+<b class="fc">&nbsp;        h.vacia().subtitulo(&quot;Indicadores&quot;);</b>
+<b class="fc">&nbsp;        for (Indicador i : r.getIndicadores()) h.par(i.getEtiqueta(), i.getValor(), tipo(i.getFormato()));</b>
+<b class="fc">&nbsp;        for (Tabla t : r.getTablas()) {</b>
+<b class="fc">&nbsp;            if (t.isDetalle()) continue;</b>
+<b class="fc">&nbsp;            h.vacia().subtitulo(t.getTitulo());</b>
+<b class="fc">&nbsp;            escribirTabla(h, t);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        for (Tabla t : r.getTablas()) {</b>
+<b class="fc">&nbsp;            if (!t.isDetalle()) continue;</b>
+<b class="fc">&nbsp;            XlsxWriter.Hoja d = x.hoja(t.getTitulo(), anchos(t));</b>
+<b class="fc">&nbsp;            d.titulo(t.getTitulo() + &quot; — &quot; + r.getDesde().format(f) + &quot; a &quot; + r.getHasta().format(f));</b>
+<b class="fc">&nbsp;            escribirTabla(d, t);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return x.bytes();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static void escribirTabla(XlsxWriter.Hoja h, Tabla t) {
+<b class="fc">&nbsp;        List&lt;XlsxWriter.Tipo&gt; tipos = t.getColumnas().stream().map(c -&gt; tipo(c.getTipo())).toList();</b>
+<b class="fc">&nbsp;        h.encabezado(t.getColumnas().stream().map(Columna::getNombre).toList());</b>
+<b class="fc">&nbsp;        t.getFilas().forEach(fl -&gt; h.fila(fl, tipos));</b>
+<b class="pc">&nbsp;        if (t.getFilas().isEmpty()) h.nota(&quot;Sin movimientos en el período.&quot;);</b>
+<b class="pc">&nbsp;        if (t.getTotal() != null) h.total(t.getTotal(), tipos);</b>
+<b class="fc">&nbsp;        if (t.getNota() != null) h.nota(t.getNota());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static double[] anchos(Tabla t) {
+<b class="fc">&nbsp;        double[] a = new double[t.getColumnas().size()];</b>
+<b class="fc">&nbsp;        for (int i = 0; i &lt; a.length; i++) {</b>
+<b class="fc">&nbsp;            Columna c = t.getColumnas().get(i);</b>
+<b class="fc">&nbsp;            int max = c.getNombre().length();</b>
+<b class="fc">&nbsp;            for (List&lt;Object&gt; fl : t.getFilas()) {</b>
+<b class="fc">&nbsp;                Object v = fl.get(i);</b>
+<b class="fc">&nbsp;                if (v instanceof String s) max = Math.max(max, s.length());</b>
+&nbsp;            }
+<b class="pc">&nbsp;            a[i] = switch (c.getTipo()) {</b>
+<b class="fc">&nbsp;                case &quot;fecha&quot; -&gt; 17;</b>
+<b class="fc">&nbsp;                case &quot;moneda&quot; -&gt; 15;</b>
+<b class="nc">&nbsp;                case &quot;numero&quot;, &quot;porcentaje&quot; -&gt; Math.max(11, max + 2);</b>
+<b class="fc">&nbsp;                default -&gt; Math.min(48, Math.max(12, max + 2));</b>
+&nbsp;            };
+&nbsp;        }
+<b class="fc">&nbsp;        return a;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static XlsxWriter.Tipo tipo(String t) {
+<b class="pc">&nbsp;        return switch (t == null ? &quot;texto&quot; : t) {</b>
+<b class="fc">&nbsp;            case &quot;moneda&quot; -&gt; XlsxWriter.Tipo.MONEDA;</b>
+<b class="fc">&nbsp;            case &quot;numero&quot; -&gt; XlsxWriter.Tipo.NUMERO;</b>
+<b class="fc">&nbsp;            case &quot;porcentaje&quot; -&gt; XlsxWriter.Tipo.PORCENTAJE;</b>
+<b class="fc">&nbsp;            case &quot;fecha&quot; -&gt; XlsxWriter.Tipo.FECHA;</b>
+<b class="fc">&nbsp;            default -&gt; XlsxWriter.Tipo.TEXTO;</b>
+&nbsp;        };
+&nbsp;    }
+&nbsp;
+&nbsp;    // ── utilidades ──────────────────────────────────────────────────────────
+&nbsp;
+&nbsp;    private Map&lt;Integer, BigDecimal&gt; reembolsadoPorPago(List&lt;Pago&gt; pagos) {
+<b class="fc">&nbsp;        Map&lt;Integer, BigDecimal&gt; out = new HashMap&lt;&gt;();</b>
+<b class="fc">&nbsp;        for (Pago p : pagos)</b>
+<b class="fc">&nbsp;            for (Reembolso x : reembolsoRepository.findByPago_Id(p.getId()))</b>
+<b class="fc">&nbsp;                if (CON_NOTA.contains(x.getEstado())) out.merge(p.getId(), x.getMonto(), BigDecimal::add);</b>
+<b class="fc">&nbsp;        return out;</b>
+&nbsp;    }
+&nbsp;
+<b class="fc">&nbsp;    private String numeroFactura(Pago p) { return facturaRepository.findByPago_Id(p.getId()).map(Factura::getNumero).orElse(&quot;—&quot;); }</b>
+&nbsp;
+<b class="fc">&nbsp;    private String medio(Pago p) { return PagoServiceImpl.NOMBRES_MEDIO.getOrDefault(p.getMedioPago(), p.getMedioPago()); }</b>
+&nbsp;
+&nbsp;    private static String cursos(Pago p) {
+<b class="fc">&nbsp;        return p.getItems().stream().map(i -&gt; i.getInscripcion().getCurso().getNombre()).collect(Collectors.joining(&quot;, &quot;));</b>
+&nbsp;    }
+&nbsp;
+<b class="pc">&nbsp;    private static String estudiante(PerfilEstudiante e) { return e == null ? &quot;—&quot; : FinanzasServiceImpl.nombre(e.getUsuario()); }</b>
+&nbsp;
+<b class="pc">&nbsp;    private static String correo(PerfilEstudiante e) { return e == null ? &quot;—&quot; : e.getUsuario().getCorreo(); }</b>
+&nbsp;
+&nbsp;    /** Destino de la devolución, siempre enmascarado. */
+&nbsp;    String destino(Reembolso r) {
+<b class="pc">&nbsp;        return switch (r.getMedioDevolucion()) {</b>
+<b class="fc">&nbsp;            case &quot;cuenta_bancaria&quot; -&gt; &quot;Cuenta de &quot; + r.getTipoCuenta() + &quot; &quot; + ReembolsoServiceImpl.enmascarar(r.getNumeroCuenta()) + &quot; · &quot; + r.getBanco();</b>
+<b class="nc">&nbsp;            case &quot;nequi&quot; -&gt; &quot;Nequi &quot; + ReembolsoServiceImpl.enmascarar(r.getTelefonoNequi());</b>
+<b class="fc">&nbsp;            default -&gt; &quot;Mismo medio (&quot; + medio(r.getPago()) + &quot;)&quot;;</b>
+&nbsp;        };
+&nbsp;    }
+&nbsp;
+&nbsp;    private static &lt;T&gt; BigDecimal suma(Collection&lt;T&gt; xs, Function&lt;T, BigDecimal&gt; f) {
+<b class="fc">&nbsp;        return xs.stream().map(f).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static BigDecimal porcentaje(BigDecimal parte, BigDecimal total) {
+<b class="pc">&nbsp;        return total.signum() == 0 ? BigDecimal.ZERO : parte.divide(total, 4, RoundingMode.HALF_UP);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    private static Indicador ind(String etiqueta, Object valor, String formato) {
+<b class="fc">&nbsp;        return Indicador.builder().etiqueta(etiqueta).valor(valor).formato(formato).build();</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    /** Columnas «Nombre:tipo». */
+&nbsp;    private static List&lt;Columna&gt; cols(String... defs) {
+<b class="fc">&nbsp;        return Arrays.stream(defs).map(d -&gt; {</b>
+<b class="fc">&nbsp;            int i = d.lastIndexOf(&#39;:&#39;);</b>
+<b class="fc">&nbsp;            return Columna.builder().nombre(d.substring(0, i)).tipo(d.substring(i + 1)).build();</b>
+<b class="fc">&nbsp;        }).toList();</b>
+&nbsp;    }
+&nbsp;
+<b class="fc">&nbsp;    private static List&lt;Object&gt; fila(Object... vs) { return new ArrayList&lt;&gt;(Arrays.asList(vs)); }</b>
+&nbsp;
+<b class="pc">&nbsp;    private static String capital(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }</b>
+&nbsp;
+<b class="fc">&nbsp;    private static boolean vacio(String s) { return s == null || s.isBlank(); }</b>
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

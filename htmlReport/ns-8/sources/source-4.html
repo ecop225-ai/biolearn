@@ -1,0 +1,158 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > GeneradorCodigoAfiliacion</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service</a>
+</div>
+
+<h1>Coverage Summary for Class: GeneradorCodigoAfiliacion (co.biolearn.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">GeneradorCodigoAfiliacion</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (3/3)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (6/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (10/10)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service;
+&nbsp;
+&nbsp;import co.biolearn.repository.InstitucionRepository;
+&nbsp;import lombok.RequiredArgsConstructor;
+&nbsp;import org.springframework.stereotype.Component;
+&nbsp;
+&nbsp;import java.security.SecureRandom;
+&nbsp;
+&nbsp;/**
+&nbsp; * Genera códigos de afiliación de 8 caracteres (CHAR(8) en la BD), únicos en la tabla institucion.
+&nbsp; * El alfabeto excluye I, O, 0 y 1 para que el código pueda dictarse o copiarse sin confusiones.
+&nbsp; */
+&nbsp;@Component
+&nbsp;@RequiredArgsConstructor
+&nbsp;public class GeneradorCodigoAfiliacion {
+&nbsp;
+&nbsp;    public static final String ALFABETO = &quot;ABCDEFGHJKLMNPQRSTUVWXYZ23456789&quot;;
+&nbsp;    public static final int LONGITUD = 8;
+&nbsp;    private static final int MAX_INTENTOS = 50;
+<b class="fc">&nbsp;    private static final SecureRandom RANDOM = new SecureRandom();</b>
+&nbsp;
+&nbsp;    private final InstitucionRepository institucionRepository;
+&nbsp;
+&nbsp;    public String generarUnico() {
+<b class="fc">&nbsp;        for (int i = 0; i &lt; MAX_INTENTOS; i++) {</b>
+<b class="fc">&nbsp;            String codigo = generar();</b>
+<b class="fc">&nbsp;            if (!institucionRepository.existsByCodigoAfiliacion(codigo)) {</b>
+<b class="fc">&nbsp;                return codigo;</b>
+&nbsp;            }
+&nbsp;        }
+&nbsp;        // Con 32^8 (≈1,1 billones) combinaciones esto es prácticamente imposible; se deja como salvaguarda.
+<b class="fc">&nbsp;        throw new IllegalStateException(&quot;No fue posible generar un código de afiliación único&quot;);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    String generar() {
+<b class="fc">&nbsp;        StringBuilder sb = new StringBuilder(LONGITUD);</b>
+<b class="fc">&nbsp;        for (int i = 0; i &lt; LONGITUD; i++) {</b>
+<b class="fc">&nbsp;            sb.append(ALFABETO.charAt(RANDOM.nextInt(ALFABETO.length())));</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return sb.toString();</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

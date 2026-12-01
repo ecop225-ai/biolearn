@@ -1,0 +1,97 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > DatosFacturacionRequest</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.dto</a>
+</div>
+
+<h1>Coverage Summary for Class: DatosFacturacionRequest (co.biolearn.dto)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">DatosFacturacionRequest</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.dto;
+&nbsp;
+&nbsp;import jakarta.validation.constraints.*;
+&nbsp;import lombok.*;
+&nbsp;
+&nbsp;/** Nuevos datos del emisor de las facturas y notas crédito (Pagos, Fase 3). */
+&nbsp;@Data @NoArgsConstructor @AllArgsConstructor @Builder
+&nbsp;public class DatosFacturacionRequest {
+&nbsp;    @NotBlank(message = &quot;Escribe la razón social&quot;)
+&nbsp;    @Size(max = 200, message = &quot;La razón social admite máximo 200 caracteres&quot;)
+&nbsp;    private String razonSocial;
+&nbsp;
+&nbsp;    @NotBlank(message = &quot;Escribe el NIT&quot;)
+&nbsp;    @Pattern(regexp = &quot;^\\d{6,12}(-\\d)?$&quot;, message = &quot;El NIT tiene de 6 a 12 dígitos y, si quieres, el dígito de verificación (901000000-0)&quot;)
+&nbsp;    private String nit;
+&nbsp;
+&nbsp;    @Size(max = 255, message = &quot;La dirección admite máximo 255 caracteres&quot;)
+&nbsp;    private String direccion;
+&nbsp;
+&nbsp;    @Size(max = 100, message = &quot;La ciudad admite máximo 100 caracteres&quot;)
+&nbsp;    private String ciudad;
+&nbsp;
+&nbsp;    @Email(message = &quot;El correo de facturación no es válido&quot;)
+&nbsp;    @Size(max = 150, message = &quot;El correo admite máximo 150 caracteres&quot;)
+&nbsp;    private String correo;
+&nbsp;
+&nbsp;    @Pattern(regexp = &quot;^$|^[0-9 +()-]{7,20}$&quot;, message = &quot;El teléfono tiene de 7 a 20 caracteres (números, espacios, +, paréntesis o guiones)&quot;)
+&nbsp;    private String telefono;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

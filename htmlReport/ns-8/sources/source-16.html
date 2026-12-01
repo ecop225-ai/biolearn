@@ -1,0 +1,107 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > InscripcionService</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.service</a>
+</div>
+
+<h1>Coverage Summary for Class: InscripcionService (co.biolearn.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">InscripcionService</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.service;
+&nbsp;
+&nbsp;import co.biolearn.dto.*;
+&nbsp;import co.biolearn.model.Usuario;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;/** Fase 3 del módulo de Cursos: inscripciones, acceso a las lecciones y progreso del estudiante. */
+&nbsp;public interface InscripcionService {
+&nbsp;
+&nbsp;    PerfilEstudianteResponse perfil(Usuario estudiante);
+&nbsp;
+&nbsp;    List&lt;CursoEstudianteResponse&gt; catalogo(Usuario estudiante, String busqueda);
+&nbsp;
+&nbsp;    CursoEstudianteResponse detalle(Integer idCurso, Usuario estudiante);
+&nbsp;
+&nbsp;    CursoEstudianteResponse buscarPorCodigo(String codigo, Usuario estudiante);
+&nbsp;
+&nbsp;    InscripcionResponse inscribirse(InscripcionRequest request, Usuario estudiante);
+&nbsp;
+&nbsp;    List&lt;InscripcionResponse&gt; misInscripciones(Usuario estudiante);
+&nbsp;
+&nbsp;    InscripcionResponse retirarse(Integer idInscripcion, Usuario estudiante);
+&nbsp;
+&nbsp;    /** Acceso por tiempo: renovar un curso vencido (con precio queda pendiente de pago; gratuito se activa). */
+&nbsp;    InscripcionResponse renovar(Integer idInscripcion, Usuario estudiante);
+&nbsp;
+&nbsp;    List&lt;LeccionEstudianteResponse&gt; lecciones(Integer idCurso, Usuario estudiante);
+&nbsp;
+&nbsp;    LeccionEstudianteResponse leccion(Integer idLeccion, Usuario estudiante);
+&nbsp;
+&nbsp;    AperturaMaterialResponse registrarApertura(Integer idMaterial, Usuario estudiante);
+&nbsp;
+&nbsp;    LeccionEstudianteResponse marcarVisto(Integer idMaterial, Usuario estudiante);
+&nbsp;
+&nbsp;    List&lt;InscripcionResponse&gt; inscritos(Integer idCurso, Usuario usuario);
+&nbsp;
+&nbsp;    InscripcionResponse cambiarEstado(Integer idInscripcion, CambiarEstadoRequest request);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>

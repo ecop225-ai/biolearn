@@ -1,0 +1,101 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > PagoInscripcionRepository</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">co.biolearn.repository</a>
+</div>
+
+<h1>Coverage Summary for Class: PagoInscripcionRepository (co.biolearn.repository)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">PagoInscripcionRepository$MockitoMock$iN2sxRse</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcionRepository$MockitoMock$iN2sxRse$auxiliary$2KRNwJ1V</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcionRepository$MockitoMock$iN2sxRse$auxiliary$aJX1CvOm</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcionRepository$MockitoMock$rIlJIuRO</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcionRepository$MockitoMock$rIlJIuRO$auxiliary$4XKxhc8y</td>
+  </tr>
+  <tr>
+    <td class="name">PagoInscripcionRepository$MockitoMock$rIlJIuRO$auxiliary$W7RjyoJj</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package co.biolearn.repository;
+&nbsp;
+&nbsp;import co.biolearn.model.PagoInscripcion;
+&nbsp;import org.springframework.data.jpa.repository.JpaRepository;
+&nbsp;
+&nbsp;import java.util.Collection;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;public interface PagoInscripcionRepository extends JpaRepository&lt;PagoInscripcion, Integer&gt; {
+&nbsp;
+&nbsp;    /** ¿La inscripción está en un pago con alguno de esos estados? (p. ej. un pago pendiente en proceso). */
+&nbsp;    boolean existsByInscripcion_IdAndPago_EstadoIn(Integer idInscripcion, Collection&lt;String&gt; estados);
+&nbsp;
+&nbsp;    List&lt;PagoInscripcion&gt; findByPago_Id(Integer idPago);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-11-30 21:19</div>
+</div>
+</body>
+</html>
