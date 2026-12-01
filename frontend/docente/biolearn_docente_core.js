@@ -735,7 +735,9 @@ const RTE_BLOQUES = {
     '<td style="width:50%;background:'+(bg||'#F4F5F4')+';border-top:3px solid '+(borde||'#33526E')+';border-radius:0 0 8px 8px;padding:16px;vertical-align:top"><strong>Primera columna</strong><p style="margin:8px 0 0">Escribe aquí el primer bloque de contenido.</p></td>' +
     '<td style="width:50%;background:'+(bg||'#F4F5F4')+';border-top:3px solid '+(borde||'#C08A3E')+';border-radius:0 0 8px 8px;padding:16px;vertical-align:top"><strong>Segunda columna</strong><p style="margin:8px 0 0">Escribe aquí el segundo bloque de contenido.</p></td>' +
     '</tr></table><p><br></p>',
-  banner: (bg,borde) => '<div style="background:'+(borde||'#1E3345')+';border-radius:10px;padding:20px 24px;margin:12px 0"><div style="color:'+(bg||'#C08A3E')+';font-weight:800;font-size:11px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px">Tema</div><div style="color:#fff;font-weight:800;font-size:22px">Escribe aquí el título</div></div><p><br></p>',
+  /* DEF-045: el encabezado es un bloque fijo con dos casillas editables (rte-bloque / rte-editable). Antes, al seleccionar
+     el texto de ejemplo con triple clic y escribir, el navegador unía o borraba las casillas y el título se perdía. */
+  banner: (bg,borde) => '<div class="rte-bloque" style="background:'+(borde||'#1E3345')+';border-radius:10px;padding:20px 24px;margin:12px 0"><div class="rte-editable" style="color:'+(bg||'#C08A3E')+';font-weight:800;font-size:11px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px">Tema</div><div class="rte-editable" style="color:#fff;font-weight:800;font-size:22px">Escribe aquí el título</div></div><p><br></p>',
   media: () => '<div style="border:2px dashed #DFE2E1;border-radius:10px;padding:36px 18px;text-align:center;background:#F4F5F4;margin:12px 0"><strong>Inserta aquí una imagen o video</strong><p style="font-size:12.5px;color:#5B6875;margin:6px 0 0">Usa el botón 🖼 de la barra de herramientas para reemplazar este espacio.</p></div><p><br></p>',
 };
 
@@ -763,7 +765,19 @@ function rteInsertarBloque(id, tipo, bg, borde) {
     el.insertAdjacentHTML('beforeend', html);
   }
   document.getElementById(id + '-bloque-menu').classList.remove('abierto');
+  rteActivarBloques(el);
   rteWordCount(id);
+}
+
+/* Bloques fijos (DEF-045): el contorno no se edita y cada casilla .rte-editable se edita por separado, así el triple clic
+   o «seleccionar todo» dentro de una casilla no se lleva las demás. El servidor quita contenteditable al guardar, por eso
+   se vuelve a activar cada vez que el contenido entra al editor. Para borrar el bloque: cursor justo después y Retroceso. */
+function rteActivarBloques(el) {
+  if (!el) return;
+  el.querySelectorAll('.rte-bloque').forEach(b => {
+    b.setAttribute('contenteditable', 'false');
+    b.querySelectorAll('.rte-editable').forEach(c => c.setAttribute('contenteditable', 'true'));
+  });
 }
 
 const RTE_MAX_ARCHIVO_MB = 10;
@@ -968,7 +982,7 @@ function rteTogglePreview(id) {
   }
 }
 function rteGetValue(id) { return document.getElementById(id).innerHTML; }
-function rteSetValue(id, html) { document.getElementById(id).innerHTML = html || ''; rteWordCount(id); }
+function rteSetValue(id, html) { const el = document.getElementById(id); el.innerHTML = html || ''; rteActivarBloques(el); rteWordCount(id); }
 
 function rteToolbarHTML(targetId) { return richTextEditorHTML(targetId, 'Escribe aquí el contenido...', ''); }
 function rteInsertarEnlace(targetId) { rteLink(targetId); }
