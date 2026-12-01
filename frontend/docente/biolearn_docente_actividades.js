@@ -9,6 +9,15 @@
    Nada se borra: la actividad se cierra (ya no recibe entregas) o se desactiva (los estudiantes no la ven).
    Usa pedirApi, subirArchivoDocente, urlCompleta, cargarCursosDocente y DOC_CURSOS de biolearn_docente_contenido.js.
 ================================================================ */
+/* Listas del editor enriquecido dentro de las instrucciones (sin esto las viñetas quedaban sobre el borde). */
+(function () {
+  if (document.getElementById('act-html-estilos')) return;
+  const s = document.createElement('style');
+  s.id = 'act-html-estilos';
+  s.textContent = '.act-html ul,.act-html ol{padding-left:22px;margin:6px 0}.act-html li{margin:2px 0}.act-html img{max-width:100%;height:auto}';
+  document.head.appendChild(s);
+})();
+
 let ACT_LISTA = [];
 let ACT_LECCIONES = [];
 let ACT_DET = {};            // idActividad → detalle (entregas, prórrogas, historial, estudiantes)
@@ -500,7 +509,7 @@ function renderModalActividadPreview() {
     '<p style="font-size:13px;color:#6B5B45;margin-bottom:18px">📎 Entrega tardía: <strong id="ap-tardia"></strong></p>' +
     '<div style="background:#fff;border-radius:12px;padding:18px;border:1px solid #EFE6DA;margin-bottom:18px;border-left:4px solid var(--amber)">' +
     '<div style="font-size:12.5px;font-weight:700;color:#8A611E;text-transform:uppercase;letter-spacing:.3px;margin-bottom:8px">📋 Instrucciones</div>' +
-    '<div style="font-size:13.5px;color:var(--ink);margin:0" id="ap-instrucciones"></div>' +
+    '<div style="font-size:13.5px;color:var(--ink);margin:0" id="ap-instrucciones" class="act-html"></div>' +
     '<div id="ap-archivo-wrap" class="flex justify-between items-center" style="display:none;background:#F7F3EC;border-radius:10px;padding:10px 14px;margin-top:12px"><span style="font-size:13px" id="ap-archivo"></span><a id="ap-archivo-link" target="_blank" rel="noopener" style="font-size:12.5px;color:var(--blue);font-weight:700">Descargar →</a></div></div>' +
     '<div style="font-size:13px;font-weight:700;color:#2C4A42;margin-bottom:8px">📎 Adjuntar archivo de entrega</div>' +
     '<div style="border:2px dashed #E0D3BE;border-radius:12px;padding:34px 20px;text-align:center;margin-bottom:18px">' +

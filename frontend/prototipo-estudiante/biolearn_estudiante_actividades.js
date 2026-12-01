@@ -9,6 +9,15 @@
    Usa pedirApiEst, authHeadersEst, API_BASE y urlEst de biolearn_estudiante_inscripciones.js (se cargan después,
    pero estas funciones solo se llaman al dibujar).
 ================================================================ */
+/* Listas del editor enriquecido dentro de las instrucciones (sin esto las viñetas quedaban sobre el borde). */
+(function () {
+  if (document.getElementById('act-html-estilos')) return;
+  const s = document.createElement('style');
+  s.id = 'act-html-estilos';
+  s.textContent = '.act-html ul,.act-html ol{padding-left:22px;margin:6px 0}.act-html li{margin:2px 0}.act-html img{max-width:100%;height:auto}';
+  document.head.appendChild(s);
+})();
+
 let ACT_ARCHIVO_TMP = {};       // idActividad → { url, nombre, kb }
 let ACT_FILTRO_GLOBAL = 'pendientes';
 let EST_ACTIVIDADES = [];
@@ -65,7 +74,7 @@ function actividadCardHTML(a) {
   if (a.disponible) {
     html += '<div style="background:var(--bone);border-radius:10px;padding:14px;margin-bottom:14px;border-left:4px solid var(--amber)">' +
       '<div class="text-sm" style="font-weight:700;color:#8A611E;text-transform:uppercase;margin-bottom:6px">Instrucciones</div>' +
-      '<div class="text-sm" style="margin:0">' + (a.instrucciones || '<span class="muted">Tu docente no agregó instrucciones adicionales.</span>') + '</div>';
+      '<div class="text-sm act-html" style="margin:0">' + (a.instrucciones || '<span class="muted">Tu docente no agregó instrucciones adicionales.</span>') + '</div>';
     if (a.archivoReferenciaUrl) html += '<div class="flex justify-between items-center" style="background:#fff;border-radius:8px;padding:8px 12px;margin-top:10px"><span class="text-sm">📄 ' + esc(a.archivoReferenciaNombre || 'Archivo de referencia') + '</span>' +
       '<a class="text-sm" style="color:var(--blue);font-weight:700" href="' + esc(urlEst(a.archivoReferenciaUrl)) + '" target="_blank" rel="noopener">Descargar →</a></div>';
     html += '</div>';
