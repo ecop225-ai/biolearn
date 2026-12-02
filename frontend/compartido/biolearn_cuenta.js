@@ -43,7 +43,7 @@ function blCampoClave(id, etiqueta, autocompletar) {
 
 /** Bloque «Seguridad» de Mi perfil. */
 function htmlSeguridadCuenta() {
-  const item = (id, texto) => '<li id="' + id + '" style="color:var(--muted,#8A8F98)">○ ' + texto + '</li>';
+  const item = (id, texto) => '<li id="' + id + '" style="color:#6B7079">○ ' + texto + '</li>';
   return '<h3 style="font-family:\'Fraunces\',serif;font-size:17px;margin:26px 0 16px">🔑 Cambiar contraseña</h3>' +
     blCampoClave('clave-actual', 'Contraseña actual', 'current-password') +
     blCampoClave('clave-nueva', 'Nueva contraseña', 'new-password') +
@@ -81,7 +81,7 @@ function blRevisarClave() {
   Object.keys(reglas).forEach(id => {
     const li = document.getElementById(id);
     if (!li) return;
-    li.style.color = reglas[id] ? '#2E7D5B' : 'var(--muted,#8A8F98)';
+    li.style.color = reglas[id] ? '#2E7D5B' : '#6B7079';
     li.textContent = (reglas[id] ? '✓ ' : '○ ') + li.textContent.slice(2);
   });
   const msg = document.getElementById('clave-mensaje');

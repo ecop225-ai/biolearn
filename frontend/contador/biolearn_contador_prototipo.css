@@ -6,12 +6,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
+  /* Contraste AA (Lighthouse): ocre, verde y arcilla oscurecidos para que el texto sobre fondo claro
+     y el texto blanco sobre botones de esos colores tengan al menos 4.5:1 */
   --ink:#1F2430; --ink-soft:#5D6472; --bone:#F4F5F7; --bone-deep:#E9EAEF;
   --panel:#FFFFFF; --line:#E0E2E8;
   --blue:#2F3A56; --blue-deep:#1C2338; --blue-soft:#E7E9F3;
-  --amber:#C08A3E; --amber-soft:#F3E7D2;
-  --sage:#1F8A5F; --sage-soft:#DFF3E9;
-  --clay:#B25943; --clay-soft:#F4E1DA;
+  --amber:#845F2A; --amber-soft:#F3E7D2;
+  --sage:#1A7550; --sage-soft:#DFF3E9;
+  --clay:#9A4D3A; --clay-soft:#F4E1DA;
   --radio:12px; --radio-sm:9px; --sombra:0 1px 3px rgba(31,36,48,.08); --sombra-hover:0 16px 40px rgba(28,35,56,.18);
   --sidebar-w:236px; --sidebar-w-collapsed:74px;
 }

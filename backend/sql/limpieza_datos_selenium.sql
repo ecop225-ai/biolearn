@@ -8,13 +8,16 @@
 --   Instituciones → "Colegio Selenium …"                       (InstitucionesCatalogos y CP-U18)
 --   Grados        → "Grado Selenium …"                         (InstitucionesCatalogosSeleniumTest)
 --   Áreas         → "Área Selenium …"                          (InstitucionesCatalogosSeleniumTest)
---   Cursos        → "Curso Selenium …"                         (CursosSeleniumTest, EstudianteSeleniumTest, AccesoSeleniumTest y PagoSeleniumTest,
---                   con sus inscripciones, pagos, facturas, reembolsos y notas crédito)
+--   Cursos        → "Curso Selenium …"                         (CursosSeleniumTest, EstudianteSeleniumTest, AccesoSeleniumTest, PagoSeleniumTest
+--                   y ActividadesSeleniumTest, con sus inscripciones, pagos, facturas, reembolsos, notas crédito,
+--                   actividades, entregas, prórrogas e historial de plazos)
 --
 -- Uso en MySQL Workbench:
 --   1. Ejecuta la PARTE 1 (vista previa) y revisa qué se va a borrar.
 --   2. Ejecuta la PARTE 2 completa (selecciónala toda y pulsa el rayo).
 --   3. Vuelve a ejecutar la PARTE 1: todas las consultas deben salir vacías.
+--   Si la PARTE 2 se detiene con un error, ejecuta ROLLBACK; antes de cualquier otra cosa: así se deshace lo que alcanzó a
+--   borrar y se liberan las tablas (si no, el backend se queda esperando y las pruebas fallan por tiempo).
 -- =====================================================================
 
 USE biolearn_db;
@@ -33,6 +36,12 @@ WHERE nombre LIKE 'Colegio Selenium %';
 SELECT id_curso, nombre, estado
 FROM curso
 WHERE nombre LIKE 'Curso Selenium %';
+
+-- Actividades de los cursos de prueba (ActividadesSeleniumTest), con cuántas entregas tienen
+SELECT a.id_actividad, a.nombre, c.nombre AS curso,
+       (SELECT COUNT(*) FROM entrega_actividad e WHERE e.id_actividad = a.id_actividad) AS entregas
+FROM actividad a JOIN leccion l ON l.id_leccion = a.id_leccion JOIN curso c ON c.id_curso = l.id_curso
+WHERE c.nombre LIKE 'Curso Selenium %';
 
 -- Grados y áreas de prueba; la columna "en_uso" indica si algún curso o estudiante los usa
 -- (esos NO se borran, para no afectar datos reales).
@@ -74,6 +83,15 @@ DROP TEMPORARY TABLE tmp_pagos_prueba;
 -- Acceso por tiempo: avisos de plazo y repaso de las inscripciones de los cursos de prueba
 DELETE n FROM notificacion n JOIN inscripcion i ON n.tipo = 'inscripcion' AND n.entidad_id = i.id_inscripcion
   JOIN curso c ON c.id_curso = i.id_curso WHERE c.nombre LIKE 'Curso Selenium %';
+-- Actividades (migración 012): avisos, entregas y actividades de las lecciones de los cursos de prueba
+-- (las prórrogas y el historial de plazos se borran en cascada con la actividad)
+CREATE TEMPORARY TABLE tmp_actividades_prueba AS
+  SELECT a.id_actividad FROM actividad a JOIN leccion l ON l.id_leccion = a.id_leccion
+  JOIN curso c ON c.id_curso = l.id_curso WHERE c.nombre LIKE 'Curso Selenium %';
+DELETE FROM notificacion      WHERE tipo = 'actividad' AND entidad_id IN (SELECT id_actividad FROM tmp_actividades_prueba);
+DELETE FROM entrega_actividad WHERE id_actividad IN (SELECT id_actividad FROM tmp_actividades_prueba);
+DELETE FROM actividad         WHERE id_actividad IN (SELECT id_actividad FROM tmp_actividades_prueba);
+DROP TEMPORARY TABLE tmp_actividades_prueba;
 -- Fase 3: inscripciones de los cursos de prueba (su progreso se borra en cascada)
 DELETE i FROM inscripcion i JOIN curso c ON c.id_curso = i.id_curso WHERE c.nombre LIKE 'Curso Selenium %';
 DELETE hc FROM horario_curso hc JOIN curso c ON c.id_curso = hc.id_curso WHERE c.nombre LIKE 'Curso Selenium %';
