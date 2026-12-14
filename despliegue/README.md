@@ -32,7 +32,7 @@ en el servidor usa la misma dirección del sitio (Apache reenvía `/api`), así 
 | `scripts/aplicar_migracion.sh` | Aplica una migración nueva (hace un respaldo antes) |
 | `scripts/actualizar.sh` | `git pull` + reconstruye y reinicia los contenedores |
 | `scripts/cambiar_clave_admin.sh` | Cambia la contraseña de una cuenta (la del administrador inicial) |
-| `scripts/https.sh`, `scripts/renovar_https.sh` | Obtienen y renuevan el certificado HTTPS gratuito de Let's Encrypt para el dominio |
+| `scripts/https.sh`, `scripts/renovar_https.sh`, `scripts/programar_renovacion.sh` | Obtienen y renuevan el certificado HTTPS gratuito de Let's Encrypt para el dominio |
 | `scripts/importar_archivos.sh` | Carga en el servidor los archivos subidos (comprobantes y PDF) traídos del equipo local |
 
 ## Etapa 3 · Publicar BioLearn (primera vez)
@@ -95,7 +95,7 @@ y actualízala.
 5. **Aplicar la dirección nueva en el backend:** `docker compose up -d backend`.
 6. Abrir `https://biolearn-sena.duckdns.org`: candado en el navegador; `http://` y la IP redirigen a HTTPS.
 
-El certificado dura 90 días: al encender el servidor para una revisión, ejecuta `bash scripts/renovar_https.sh`.
+El certificado dura 90 días. Ejecuta una sola vez `bash scripts/programar_renovacion.sh`: deja una tarea diaria que lo renueva sola cuando faltan menos de 30 días (el resultado queda en `renovacion_https.log`). Si el servidor estuvo apagado mucho tiempo, puedes renovarlo a mano con `bash scripts/renovar_https.sh`.
 
 ## Migrar los datos del equipo local al servidor
 

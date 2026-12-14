@@ -344,8 +344,8 @@ class ReembolsoServiceImplTest {
             verify(correoService).notaCredito(any(), any(), any(), any(), any(), any(),
                     argThat(pie -> pie.contains("Te devolveremos el dinero a la cuenta de ahorros " + PUNTOS_HTML + "7890") && !pie.contains("1234567890")));
             Reembolso nequi = Reembolso.builder().medioDevolucion("nequi").telefonoNequi("3001234567").build();
-            assertThat(ReembolsoServiceImpl.aDestino(nequi)).isEqualTo("al Nequi ••••4567");
-            assertThat(ReembolsoServiceImpl.destino(nequi)).isEqualTo("Nequi ••••4567");
+            assertThat(ReembolsoPresentacion.aDestino(nequi)).isEqualTo("al Nequi ••••4567");
+            assertThat(ReembolsoPresentacion.destino(nequi)).isEqualTo("Nequi ••••4567");
             assertThatThrownBy(() -> servicio.registrarDevolucion(id, new DevolucionRequest("X", null), contU))
                     .isInstanceOf(SolicitudInvalidaException.class).hasMessageContaining("estado devuelto");
         }

@@ -138,3 +138,43 @@ async function cambiarContrasena() {
     if (boton) { boton.disabled = false; boton.textContent = 'Actualizar contraseña'; }
   }
 }
+
+/* ─── Ruta del portal: la sección actual queda en la dirección de la página (…prototipo.html#actividades).
+   Así, al recargar la página se vuelve a la misma sección y los botones «atrás» y «adelante» del navegador
+   llevan a la sección anterior o siguiente. Solo se aceptan las secciones del menú de cada portal. ─── */
+function rutaLeer(permitidas) {
+  let k = '';
+  try { k = decodeURIComponent((location.hash || '').slice(1)); } catch (e) { k = ''; }
+  return permitidas.indexOf(k) >= 0 ? k : null;
+}
+function rutaGuardar(seccion) {
+  if (location.hash === '#' + seccion) return;
+  try { history.pushState({ biolearn: seccion }, '', '#' + seccion); } catch (e) {}
+}
+/* Al iniciar el portal: devuelve la sección de la dirección (si es válida) y escucha «atrás» y «adelante».
+   ir(seccion, true) es el goTo del portal; el segundo argumento evita guardar de nuevo la sección. */
+function rutaIniciar(permitidas, actual, ir) {
+  const inicial = rutaLeer(permitidas) || actual;
+  try { history.replaceState({ biolearn: inicial }, '', location.hash ? '#' + inicial : location.pathname + location.search); } catch (e) {}
+  window.addEventListener('popstate', function (e) {
+    const s = e.state && e.state.biolearn;
+    if (s && permitidas.indexOf(s) >= 0) ir(s, true);   // un enlace «#» sin sección no cambia nada
+  });
+  return inicial;
+}
+
+/* Antes había una copia igual en cada portal; queda una sola aquí (revisión I-03, 14/12/2026).
+   DEF-042 · Mi perfil: los botones «Guardar cambios» y «Actualizar contraseña» del prototipo mostraban un mensaje de éxito sin guardar nada.
+   Los datos personales quedan de solo lectura (los corrige el administrador) y el cambio de contraseña usa el enlace de un solo uso
+   de la API (POST /api/auth/recuperar-password), el mismo de «Olvidé contraseña». */
+async function solicitarCambioClave() {
+  let correo = '';
+  try { correo = (JSON.parse(sessionStorage.getItem('biolearn_usuario') || '{}').correo) || ''; } catch (e) { correo = ''; }
+  if (!correo) { toast('No se encontró el correo de tu sesión; usa «Olvidé contraseña» en la pantalla de inicio.'); return; }
+  const base = (typeof API_BASE !== 'undefined') ? API_BASE : (['localhost', '127.0.0.1', ''].includes(location.hostname) ? 'http://localhost:8080' : location.origin);
+  try {
+    const r = await fetch(base + '/api/auth/recuperar-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ correo: correo }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    toast('Te enviamos a ' + correo + ' un enlace para cambiar la contraseña (vence en 30 minutos).');
+  } catch (e) { toast('No se pudo solicitar el enlace. Intenta de nuevo en unos minutos.'); }
+}

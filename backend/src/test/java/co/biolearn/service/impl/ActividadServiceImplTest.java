@@ -233,10 +233,10 @@ class ActividadServiceImplTest {
         @DisplayName("La fecha que aplica al estudiante es la mayor entre su prórroga y la general")
         void fechaQueAplica() {
             ProrrogaActividad p = ProrrogaActividad.builder().fechaLimite(ahora.plusDays(10)).build();
-            assertThat(ActividadServiceImpl.fechaLimiteDe(actividad, p)).isEqualTo(ahora.plusDays(10));
+            assertThat(ActividadReglas.fechaLimiteDe(actividad, p)).isEqualTo(ahora.plusDays(10));
             actividad.setFechaLimite(ahora.plusDays(15));   // después se amplió el plazo general
-            assertThat(ActividadServiceImpl.fechaLimiteDe(actividad, p)).isEqualTo(ahora.plusDays(15));
-            assertThat(ActividadServiceImpl.fechaLimiteDe(actividad, null)).isEqualTo(ahora.plusDays(15));
+            assertThat(ActividadReglas.fechaLimiteDe(actividad, p)).isEqualTo(ahora.plusDays(15));
+            assertThat(ActividadReglas.fechaLimiteDe(actividad, null)).isEqualTo(ahora.plusDays(15));
         }
 
         @Test
@@ -366,7 +366,7 @@ class ActividadServiceImplTest {
         void devuelve() {
             servicio.calificar(900, new CalificarEntregaRequest("devuelta", null, "Falta la conclusión", null), titularU);
             assertThat(e.getEstado()).isEqualTo("devuelta");
-            assertThat(ActividadServiceImpl.motivoNoEntrega(actividad, insc, null, e, ahora)).isNull();
+            assertThat(ActividadReglas.motivoNoEntrega(actividad, insc, null, e, ahora)).isNull();
         }
 
         @Test
@@ -391,6 +391,144 @@ class ActividadServiceImplTest {
                 assertThat(s.getConProrroga()).isFalse();
             });
             assertThat(r.getEntregas()).hasSize(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("Casos de error y límites (ronda de mejoras, 14/12/2026)")
+    class CasosDeError {
+
+        @Test
+        @DisplayName("No se crean actividades en una lección archivada, sin nombre o con un tipo inventado")
+        void crearInvalida() {
+            leccion.setEstado("archivada");
+            assertThatThrownBy(() -> servicio.crear(100, nueva(), titularU)).isInstanceOf(SolicitudInvalidaException.class);
+            leccion.setEstado("activa");
+            ActividadRequest sinNombre = nueva(); sinNombre.setNombre("  ");
+            assertThatThrownBy(() -> servicio.crear(100, sinNombre, titularU)).isInstanceOf(IllegalArgumentException.class);
+            ActividadRequest tipo = nueva(); tipo.setTipo("examen");
+            assertThatThrownBy(() -> servicio.crear(100, tipo, titularU)).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("Crear con tipo, puntaje y archivo de referencia propios; sin nombre de archivo usa «Archivo de referencia»")
+        void crearCompleta() {
+            ActividadRequest r = nueva();
+            r.setTipo(" Proyecto "); r.setPuntajeMaximo(new BigDecimal("50"));
+            r.setArchivoReferenciaUrl("/api/archivos/guia.pdf?firma=x");
+            ActividadResponse res = servicio.crear(100, r, titularU);
+            assertThat(res.getTipo()).isEqualTo("proyecto");
+            assertThat(res.getPuntajeMaximo()).isEqualByComparingTo("50");
+            assertThat(res.getArchivoReferenciaUrl()).isEqualTo("/api/archivos/guia.pdf");
+            assertThat(res.getArchivoReferenciaNombre()).isEqualTo("Archivo de referencia");
+        }
+
+        @Test
+        @DisplayName("Editar: el nombre no puede quedar vacío y un archivo de referencia vacío lo quita")
+        void editarNombreYArchivo() {
+            assertThatThrownBy(() -> servicio.actualizar(500, ActividadRequest.builder().nombre(" ").build(), titularU))
+                    .isInstanceOf(IllegalArgumentException.class);
+            actividad.setArchivoReferenciaUrl("/api/archivos/viejo.pdf");
+            ActividadResponse res = servicio.actualizar(500, ActividadRequest.builder().descripcion("  ").tipo("ejercicio")
+                    .permiteEntregaTardia(true).archivoReferenciaUrl(" ").build(), titularU);
+            assertThat(res.getArchivoReferenciaUrl()).isNull();
+            assertThat(actividad.getDescripcion()).isNull();
+            assertThat(actividad.getTipo()).isEqualTo("ejercicio");
+            assertThat(actividad.getPermiteEntregaTardia()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Editar el puntaje: no puede quedar por debajo de una nota ya puesta; sí se sube")
+        void editarPuntaje() {
+            when(entregaRepository.findByActividad_IdOrderByFechaEntregaAsc(500)).thenReturn(List.of(
+                    EntregaActividad.builder().id(1).estudiante(est).calificacion(new BigDecimal("8")).estado("revisada").build()));
+            assertThatThrownBy(() -> servicio.actualizar(500, ActividadRequest.builder().puntajeMaximo(new BigDecimal("5")).build(), titularU))
+                    .isInstanceOf(SolicitudInvalidaException.class).hasMessageContaining("nota mayor");
+            servicio.actualizar(500, ActividadRequest.builder().puntajeMaximo(new BigDecimal("20")).build(), titularU);
+            assertThat(actividad.getPuntajeMaximo()).isEqualByComparingTo("20");
+        }
+
+        @Test
+        @DisplayName("Editar la fecha límite antes de que los estudiantes vean la actividad: debe ser futura; la disponibilidad no puede pasar el límite")
+        void editarFechasAntesDePublicar() {
+            actividad.setFechaDisponible(ahora.plusDays(2));
+            assertThatThrownBy(() -> servicio.actualizar(500, ActividadRequest.builder().fechaLimite(ahora.minusHours(1)).build(), titularU))
+                    .isInstanceOf(IllegalArgumentException.class);
+            servicio.actualizar(500, ActividadRequest.builder().fechaLimite(ahora.plusDays(9)).build(), titularU);
+            assertThat(actividad.getFechaLimite()).isEqualTo(ahora.plusDays(9));
+            assertThatThrownBy(() -> servicio.actualizar(500, ActividadRequest.builder().fechaDisponible(ahora.plusDays(10)).build(), titularU))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("Cambiar el estado solo acepta activa, inactiva o cerrada")
+        void estadoInvalido() {
+            assertThatThrownBy(() -> servicio.cambiarEstado(500, "borrada", titularU)).isInstanceOf(IllegalArgumentException.class);
+            assertThat(servicio.cambiarEstado(500, "Cerrada", titularU).getEstado()).isEqualTo("cerrada");
+        }
+
+        @Test
+        @DisplayName("Ampliar el plazo: no en una actividad inactiva ni a una fecha anterior; si estaba cerrada, se vuelve a abrir")
+        void ampliarPlazoLimites() {
+            PlazoActividadRequest r = new PlazoActividadRequest(ahora.plusDays(1), "Paro");
+            assertThatThrownBy(() -> servicio.ampliarPlazo(500, r, titularU)).as("antes de la fecha actual").isInstanceOf(SolicitudInvalidaException.class);
+            actividad.setEstado("inactiva");
+            assertThatThrownBy(() -> servicio.ampliarPlazo(500, new PlazoActividadRequest(ahora.plusDays(10), "Paro"), titularU))
+                    .isInstanceOf(SolicitudInvalidaException.class);
+            actividad.setEstado("cerrada");
+            servicio.ampliarPlazo(500, new PlazoActividadRequest(ahora.plusDays(10), " Paro "), titularU);
+            assertThat(actividad.getEstado()).isEqualTo("activa");
+        }
+
+        @Test
+        @DisplayName("Prórroga: no en una actividad inactiva, no antes de la fecha general y no si la entrega ya está calificada")
+        void prorrogaLimites() {
+            assertThatThrownBy(() -> servicio.otorgarProrroga(500, new ProrrogaActividadRequest(9, ahora.plusDays(1), "Calamidad"), titularU))
+                    .isInstanceOf(SolicitudInvalidaException.class).hasMessageContaining("después de la fecha límite general");
+            when(entregaRepository.findByActividad_IdAndEstudiante_Id(500, 9)).thenReturn(Optional.of(EntregaActividad.builder().estado("rechazada").build()));
+            assertThatThrownBy(() -> servicio.otorgarProrroga(500, new ProrrogaActividadRequest(9, ahora.plusDays(9), "Calamidad"), titularU))
+                    .isInstanceOf(SolicitudInvalidaException.class).hasMessageContaining("calificada");
+            actividad.setEstado("inactiva");
+            assertThatThrownBy(() -> servicio.otorgarProrroga(500, new ProrrogaActividadRequest(9, ahora.plusDays(9), "Calamidad"), titularU))
+                    .isInstanceOf(SolicitudInvalidaException.class).hasMessageContaining("inactiva");
+        }
+
+        @Test
+        @DisplayName("Quitar una prórroga que no existe responde 404; quitarla en una actividad sin fecha límite avisa sin fecha")
+        void quitarProrroga() {
+            assertThatThrownBy(() -> servicio.quitarProrroga(500, 9, titularU)).isInstanceOf(RecursoNoEncontradoException.class);
+            actividad.setFechaLimite(null);
+            when(prorrogaRepository.findByActividad_IdAndEstudiante_Id(500, 9))
+                    .thenReturn(Optional.of(ProrrogaActividad.builder().actividad(actividad).estudiante(est).fechaLimite(ahora.plusDays(3)).build()));
+            servicio.quitarProrroga(500, 9, titularU);
+            verify(prorrogaRepository).delete(any(ProrrogaActividad.class));
+        }
+
+        @Test
+        @DisplayName("En un curso archivado no se puede modificar nada")
+        void cursoArchivado() {
+            curso.setEstado("archivado");
+            assertThatThrownBy(() -> servicio.crear(100, nueva(), titularU)).isInstanceOf(SolicitudInvalidaException.class);
+            assertThatThrownBy(() -> servicio.cambiarEstado(500, "cerrada", titularU)).isInstanceOf(SolicitudInvalidaException.class);
+        }
+
+        @Test
+        @DisplayName("El estudiante no entrega una actividad inactiva ni de una lección que no está activa")
+        void entregarNoVisible() {
+            actividad.setEstado("inactiva");
+            assertThatThrownBy(() -> servicio.entregar(500, entrega(), estU)).isInstanceOf(RuntimeException.class);
+            actividad.setEstado("activa");
+            leccion.setEstado("borrador");
+            assertThatThrownBy(() -> servicio.entregar(500, entrega(), estU)).isInstanceOf(RuntimeException.class);
+        }
+
+        @Test
+        @DisplayName("Una entrega en imagen queda como «imagen»")
+        void entregaImagen() {
+            EntregaActividadRequest r = entrega();
+            r.setArchivoUrl("/api/archivos/123e4567-e89b-12d3-a456-426614174000.png");
+            ActividadResponse res = servicio.entregar(500, r, estU);
+            assertThat(res.getMiEntrega().getTipoArchivo()).isEqualTo("imagen");
         }
     }
 }

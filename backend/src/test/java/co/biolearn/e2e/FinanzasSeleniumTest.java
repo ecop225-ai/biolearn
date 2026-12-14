@@ -47,13 +47,13 @@ class FinanzasSeleniumTest {
     private static final String URL_ESTUDIANTE = URL_AUTH.replace("prototipo-auth/biolearn_auth_prototipo.html", "prototipo-estudiante/biolearn_estudiante_prototipo.html");
     private static final String URL_API = System.getProperty("biolearn.backend.url", "http://localhost:8080");
     private static final String ESTUDIANTE_USUARIO = System.getProperty("biolearn.estudiante.usuario", "estudiante.pruebas@biolearn.co");
-    private static final String ESTUDIANTE_CLAVE = System.getProperty("biolearn.estudiante.clave", "Estudiante2026");
+    private static final String ESTUDIANTE_CLAVE = CuentasPrueba.clave("estudiante");
     private static final String ADMIN_USUARIO = System.getProperty("biolearn.admin.usuario", "admin@biolearn.co");
-    private static final String ADMIN_CLAVE = System.getProperty("biolearn.admin.clave", "Admin2026");
+    private static final String ADMIN_CLAVE = CuentasPrueba.clave("admin");
     private static final String CONTADOR_USUARIO = System.getProperty("biolearn.contador.usuario", "contador.pruebas@biolearn.co");
-    private static final String CONTADOR_CLAVE = System.getProperty("biolearn.contador.clave", "Contador2026");
+    private static final String CONTADOR_CLAVE = CuentasPrueba.clave("contador");
     private static final String AUDITOR_USUARIO = System.getProperty("biolearn.auditor.usuario", "auditor.pruebas@biolearn.co");
-    private static final String AUDITOR_CLAVE = System.getProperty("biolearn.auditor.clave", "Contador2026");
+    private static final String AUDITOR_CLAVE = CuentasPrueba.clave("auditor");
     private static final boolean SIN_VENTANA = Boolean.parseBoolean(System.getProperty("biolearn.headless", "false"));
 
     private static final Path CARPETA_CAPTURAS = Paths.get("target", "capturas-selenium");
@@ -65,6 +65,7 @@ class FinanzasSeleniumTest {
 
     @BeforeAll
     static void verificarEntorno() throws IOException {
+        CuentasPrueba.exigir("admin", "auditor", "contador", "estudiante");
         assumeTrue(responde(URL_AUTH), "Frontend no disponible en " + URL_AUTH);
         assumeTrue(responde(URL_API + "/api/cursos/catalogo"), "Backend no disponible en " + URL_API);
         Files.createDirectories(CARPETA_DESCARGAS);

@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * correo (ej. laura.prueba.1696358400123@biolearn.co), así nunca chocan con datos anteriores.
  *
  * CP-U16 necesita una cuenta ACTIVA que no sea de administrador. Por defecto usa la estudiante
- * maceron@test.com / Clave1234; se cambia con -Dbiolearn.noadmin.usuario=... y -Dbiolearn.noadmin.clave=...
+ * maceron@test.com (se cambia con -Dbiolearn.noadmin.usuario=...); su contraseña se configura en CuentasPrueba (noadmin.clave)
  * Si esa cuenta no puede iniciar sesión, el caso se OMITE (no falla).
  *
  * Para cambiar de navegador (entornos ENT-02 y ENT-03) basta reemplazar ChromeDriver por
@@ -67,9 +67,9 @@ class AdminUsuariosSeleniumTest {
             "http://127.0.0.1:5173/administrador/biolearn_admin_prototipo.html");
     private static final String URL_API = System.getProperty("biolearn.backend.url", "http://localhost:8080");
     private static final String ADMIN_USUARIO = System.getProperty("biolearn.admin.usuario", "admin@biolearn.co");
-    private static final String ADMIN_CLAVE = System.getProperty("biolearn.admin.clave", "Admin2026");
+    private static final String ADMIN_CLAVE = CuentasPrueba.clave("admin");
     private static final String NOADMIN_USUARIO = System.getProperty("biolearn.noadmin.usuario", "maceron@test.com");
-    private static final String NOADMIN_CLAVE = System.getProperty("biolearn.noadmin.clave", "Clave1234");
+    private static final String NOADMIN_CLAVE = CuentasPrueba.clave("noadmin");
     private static final boolean SIN_VENTANA = Boolean.parseBoolean(System.getProperty("biolearn.headless", "false"));
 
     private static final Path CARPETA_CAPTURAS = Paths.get("target", "capturas-selenium");
@@ -82,6 +82,7 @@ class AdminUsuariosSeleniumTest {
 
     @BeforeAll
     static void verificarEntorno() {
+        CuentasPrueba.exigir("admin", "noadmin");
         assumeTrue(responde(URL_AUTH), "Frontend no disponible en " + URL_AUTH + ". Ábrelo con Live Server o Vite.");
         assumeTrue(responde(URL_API + "/api/auth/me"), "Backend no disponible en " + URL_API + ". Ejecuta BiolearnBackendApplication.");
     }

@@ -18,12 +18,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import static co.biolearn.service.impl.PagoPresentacion.*;
+import static co.biolearn.service.impl.Textos.*;
 
 /**
  * Módulo de Pagos, Fase 1: carrito, pago y factura.
@@ -33,6 +35,9 @@ import java.util.regex.Pattern;
  *   y un contador (administrador financiero o auxiliar; el auditor solo consulta) lo confirma o lo rechaza.
  * - Aprobado: inscripciones activas, factura con número consecutivo y los datos de facturación vigentes (RNF-021),
  *   envío por correo y notificación al estudiante. Rechazado o cancelado: las inscripciones siguen pendientes.
+ *
+ * Este servicio coordina los pasos y consulta la base de datos. Cómo se presenta cada pago y cada factura
+ * (respuestas, textos de búsqueda y correos) está en {@link PagoPresentacion}.
  */
 @Slf4j
 @Service
@@ -182,9 +187,7 @@ public class PagoServiceImpl implements PagoService {
                 .filter(p -> estado == null || estado.isBlank() || estado.equals(p.getEstado()))
                 .filter(p -> mc == null || mc.equals(p.getMedioPago()))
                 .filter(p -> enRango(p.getCreadoEn(), desde, hasta))
-                .filter(p -> q.isEmpty() || normalizar(nombre(p.getEstudiante().getUsuario()) + " " + p.getEstudiante().getUsuario().getCorreo()
-                        + " " + Objects.toString(p.getReferenciaExterna(), "") + " "
-                        + String.join(" ", p.getItems().stream().map(x -> x.getInscripcion().getCurso().getNombre()).toList())).contains(q))
+                .filter(p -> q.isEmpty() || normalizar(textoBusqueda(p)).contains(q))
                 .map(p -> aPago(p, true)).toList();
     }
 
@@ -290,16 +293,7 @@ public class PagoServiceImpl implements PagoService {
     private void enviarPorCorreo(Factura f) {
         Usuario u = f.getEstudiante().getUsuario();
         log.info("Factura {} enviada por correo a {} ({})", f.getNumero(), u.getCorreo(), pesos(f.getMontoTotal()));
-        StringBuilder filas = new StringBuilder();
-        f.getPago().getItems().forEach(it -> filas.append("<tr><td style=\"padding:8px;border-bottom:1px solid #E0E2E8\">Inscripción — ")
-                .append(org.springframework.web.util.HtmlUtils.htmlEscape(it.getInscripcion().getCurso().getNombre()))
-                .append("</td><td style=\"padding:8px;border-bottom:1px solid #E0E2E8;text-align:right\">")
-                .append(pesos(it.getMontoAsignado())).append("</td></tr>"));
-        DatosFacturacion d = f.getDatosFacturacion();
-        String pie = (d != null ? org.springframework.web.util.HtmlUtils.htmlEscape(d.getRazonSocial() + " · NIT " + d.getNit()) + " · " : "")
-                + "Medio de pago: " + NOMBRES_MEDIO.getOrDefault(f.getPago().getMedioPago(), f.getPago().getMedioPago())
-                + (f.getPago().getReferenciaExterna() != null ? " · Ref. " + org.springframework.web.util.HtmlUtils.htmlEscape(f.getPago().getReferenciaExterna()) : "");
-        correoService.factura(u.getCorreo(), u.getNombre(), f.getNumero(), filas.toString(), pesos(f.getMontoTotal()), pie);
+        correoService.factura(u.getCorreo(), u.getNombre(), f.getNumero(), filasCorreo(f), pesos(f.getMontoTotal()), pieCorreo(f));
         f.setEnviadaPorCorreo(true);
         f.setEnviadaEn(LocalDateTime.now());
         facturaRepository.save(f);
@@ -353,64 +347,10 @@ public class PagoServiceImpl implements PagoService {
                 .orElseThrow(() -> new SinPermisoException("Esta función es exclusiva de los estudiantes"));
     }
 
-    private static void validarRango(LocalDate desde, LocalDate hasta) {
-        if (desde != null && hasta != null && desde.isAfter(hasta)) throw new IllegalArgumentException("La fecha inicial no puede ser posterior a la final");
-    }
-
-    private static boolean enRango(LocalDateTime f, LocalDate desde, LocalDate hasta) {
-        if (f == null) return desde == null && hasta == null;
-        LocalDate d = f.toLocalDate();
-        return (desde == null || !d.isBefore(desde)) && (hasta == null || !d.isAfter(hasta));
-    }
-
-    private static String normalizar(String s) {
-        if (s == null) return "";
-        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase().trim();
-    }
-
-    private static String nombre(Usuario u) { return u.getNombre() + " " + u.getApellido(); }
-
-    static String pesos(BigDecimal v) {
-        return "$" + String.format(Locale.forLanguageTag("es-CO"), "%,.0f", v == null ? BigDecimal.ZERO : v);
-    }
-
-    // ── conversión ──────────────────────────────────────────────────────────
-
-    private static PagoResponse.Item item(Inscripcion i, BigDecimal monto) {
-        Curso c = i.getCurso();
-        return PagoResponse.Item.builder().idInscripcion(i.getId()).idCurso(c.getId()).curso(c.getNombre()).codigoCurso(c.getCodigo()).monto(monto)
-                .renovacion("pendiente_pago".equals(i.getEstado()) && i.getAccesoDesde() != null).build();
-    }
-
     private PagoResponse aPago(Pago p, boolean conEstudiante) {
         Optional<Factura> f = p.getId() == null ? Optional.empty() : facturaRepository.findByPago_Id(p.getId());
-        Usuario u = p.getEstudiante().getUsuario();
-        return PagoResponse.builder()
-                .id(p.getId()).medio(p.getMedioPago()).medioNombre(NOMBRES_MEDIO.getOrDefault(p.getMedioPago(), p.getMedioPago()))
-                .enLinea(EN_LINEA.contains(p.getMedioPago())).estado(p.getEstado()).monto(p.getMonto())
-                .creadoEn(p.getCreadoEn()).fechaPago(p.getFechaPago()).referencia(p.getReferenciaExterna()).motivoRechazo(p.getMotivoRechazo())
-                .comprobanteUrl(archivoFirma.firmar(p.getComprobanteUrl()))
-                .items(p.getItems().stream().map(x -> item(x.getInscripcion(), x.getMontoAsignado())).toList())
-                .idFactura(f.map(Factura::getId).orElse(null)).numeroFactura(f.map(Factura::getNumero).orElse(null))
-                .idEstudiante(conEstudiante ? p.getEstudiante().getId() : null)
-                .estudiante(conEstudiante ? nombre(u) : null).correo(conEstudiante ? u.getCorreo() : null)
-                .resueltoPor(conEstudiante && p.getContador() != null ? nombre(p.getContador().getUsuario()) : null)
-                .build();
+        return PagoPresentacion.pago(p, conEstudiante, f, archivoFirma.firmar(p.getComprobanteUrl()));
     }
 
-    private FacturaResponse aFactura(Factura f) {
-        Pago p = f.getPago();
-        DatosFacturacion d = f.getDatosFacturacion();
-        Usuario u = f.getEstudiante().getUsuario();
-        return FacturaResponse.builder()
-                .id(f.getId()).numero(f.getNumero()).fechaEmision(f.getFechaEmision()).estado(f.getEstado())
-                .razonSocial(d != null ? d.getRazonSocial() : null).nit(d != null ? d.getNit() : null).direccionEmisor(FinanzasServiceImpl.direccionCompleta(d))
-                .idEstudiante(f.getEstudiante().getId()).estudiante(nombre(u)).correo(u.getCorreo()).documento(u.getDocIdentidad())
-                .descripcion(f.getDescripcion())
-                .items(p.getItems().stream().map(x -> item(x.getInscripcion(), x.getMontoAsignado())).toList())
-                .montoTotal(f.getMontoTotal()).montoPagado(f.getMontoPagado())
-                .idPago(p.getId()).medioNombre(NOMBRES_MEDIO.getOrDefault(p.getMedioPago(), p.getMedioPago())).referencia(p.getReferenciaExterna())
-                .enviadaPorCorreo(f.getEnviadaPorCorreo()).enviadaEn(f.getEnviadaEn())
-                .build();
-    }
+    private FacturaResponse aFactura(Factura f) { return PagoPresentacion.factura(f); }
 }

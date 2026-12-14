@@ -3,7 +3,6 @@
    Paleta "pizarra": azul academia profundo + arena cálida + ámbar suave
    Tipografía: Fraunces (títulos) + Inter (interfaz)
 ================================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   --ink:#1E252E; --ink-soft:#5B6875; --bone:#F4F5F4; --bone-deep:#EBEDEC;

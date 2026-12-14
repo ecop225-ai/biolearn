@@ -2,7 +2,6 @@
    BIOLearn — biolearn_auth_prototipo.css
    Paleta "herbario" (misma identidad que el módulo Administrador)
 ================================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   --ink:#1E2A24; --ink-soft:#5B6B62; --bone:#F6F3EC; --bone-deep:#EFEAE0;

@@ -46,10 +46,10 @@ class CuentaSeleniumTest {
     private static final String URL_AYUDA = URL_AUTH.replace("prototipo-auth/biolearn_auth_prototipo.html", "ayuda/");
     private static final String[] MANUALES = {"Administrador", "Docente", "Estudiante", "Contador", "Representante"};
     private static final String DOCENTE_USUARIO = System.getProperty("biolearn.docente.usuario", "docente.pruebas@biolearn.co");
-    private static final String DOCENTE_CLAVE = System.getProperty("biolearn.docente.clave", "Docente2026");
+    private static final String DOCENTE_CLAVE = CuentasPrueba.clave("docente");
     private static final String ADMIN_USUARIO = System.getProperty("biolearn.admin.usuario", "admin@biolearn.co");
-    private static final String ADMIN_CLAVE = System.getProperty("biolearn.admin.clave", "Admin2026");
-    private static final String CLAVE_TEMPORAL = "Temporal2026";
+    private static final String ADMIN_CLAVE = CuentasPrueba.clave("admin");
+    private static final String CLAVE_TEMPORAL = CuentasPrueba.temporal();   // distinta en cada ejecución
     private static final boolean SIN_VENTANA = Boolean.parseBoolean(System.getProperty("biolearn.headless", "false"));
 
     private static final Path CARPETA_CAPTURAS = Paths.get("target", "capturas-selenium");
@@ -60,6 +60,7 @@ class CuentaSeleniumTest {
 
     @BeforeAll
     static void verificarEntorno() {
+        CuentasPrueba.exigir("admin", "docente");
         assumeTrue(responde(URL_AUTH), "Frontend no disponible en " + URL_AUTH);
         assumeTrue(responde(URL_API + "/api/cursos/catalogo"), "Backend no disponible en " + URL_API);
     }

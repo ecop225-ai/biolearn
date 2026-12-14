@@ -85,20 +85,4 @@ function renderPerfil(cont) {
   html += '</div>';
   cont.innerHTML = html;
 }
-function guardarPerfilCont() { CONTADOR.nombre = document.getElementById('perfil-cont-nombre').value.trim() || CONTADOR.nombre; render(); toast('Perfil actualizado'); }
-function actualizarPasswordCont() { document.getElementById('perfil-cont-pass').value=''; toast('Contraseña actualizada'); }
-
-/* DEF-042 · Mi perfil: los botones «Guardar cambios» y «Actualizar contraseña» del prototipo mostraban un mensaje de éxito sin guardar nada.
-   Los datos personales quedan de solo lectura (los corrige el administrador) y el cambio de contraseña usa el enlace de un solo uso
-   de la API (POST /api/auth/recuperar-password), el mismo de «Olvidé contraseña». */
-async function solicitarCambioClave() {
-  let correo = '';
-  try { correo = (JSON.parse(sessionStorage.getItem('biolearn_usuario') || '{}').correo) || ''; } catch (e) { correo = ''; }
-  if (!correo) { toast('No se encontró el correo de tu sesión; usa «Olvidé contraseña» en la pantalla de inicio.'); return; }
-  const base = (typeof API_BASE !== 'undefined') ? API_BASE : (['localhost', '127.0.0.1', ''].includes(location.hostname) ? 'http://localhost:8080' : location.origin);
-  try {
-    const r = await fetch(base + '/api/auth/recuperar-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ correo: correo }) });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    toast('Te enviamos a ' + correo + ' un enlace para cambiar la contraseña (vence en 30 minutos).');
-  } catch (e) { toast('No se pudo solicitar el enlace. Intenta de nuevo en unos minutos.'); }
-}
+/* El cambio de contraseña y el enlace por correo («solicitarCambioClave») están en compartido/biolearn_cuenta.js. */

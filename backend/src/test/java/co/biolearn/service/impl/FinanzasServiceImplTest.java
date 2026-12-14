@@ -217,4 +217,70 @@ class FinanzasServiceImplTest {
             assertThat(r.getMovimientos().get(0).getEstudiante()).isEqualTo("N102 A");
         }
     }
+
+    @Nested @DisplayName("Casos de borde (ronda de mejoras, 14/12/2026)")
+    class CasosDeBorde {
+
+        private DatosFacturacionRequest fac(java.util.function.Consumer<DatosFacturacionRequest> cambio) {
+            DatosFacturacionRequest r = facturacion("BioLearn S.A.S.");
+            cambio.accept(r);
+            return r;
+        }
+
+        private DatosRecaudoRequest rec(java.util.function.Consumer<DatosRecaudoRequest> cambio) {
+            DatosRecaudoRequest r = DatosRecaudoRequest.builder().banco("Bancolombia").tipoCuenta("ahorros").numeroCuenta("00012345678")
+                    .titular("BioLearn S.A.S.").documentoTitular("901000000-0").build();
+            cambio.accept(r);
+            return r;
+        }
+
+        @Test @DisplayName("Cualquier dato distinto de la facturación vigente cuenta como cambio; campos en blanco quedan vacíos")
+        void cambiosFacturacion() {
+            List<DatosFacturacionRequest> distintos = List.of(
+                    fac(r -> r.setNit("900")),
+                    fac(r -> r.setDireccion("Cra 1")),
+                    fac(r -> r.setCiudad("Cali")),
+                    fac(r -> r.setCorreo("otro@biolearn.co")),
+                    fac(r -> r.setTelefono(" ")));
+            for (DatosFacturacionRequest r : distintos) assertThat(servicio.actualizarFacturacion(r, admin).isVigente()).isTrue();
+            assertThat(servicio.actualizarFacturacion(fac(r -> r.setTelefono(" ")), admin).getTelefono()).isNull();
+            when(datosFacturacionRepository.findFirstByOrderByActualizadoEnDescIdDesc()).thenReturn(Optional.empty());
+            assertThat(servicio.actualizarFacturacion(facturacion("BioLearn S.A.S."), admin).getActualizadoPor()).isEqualTo("N1 A");
+        }
+
+        @Test @DisplayName("Cualquier dato distinto de la cuenta vigente cuenta como cambio; sin cuenta previa se guarda la primera")
+        void cambiosRecaudo() {
+            DatosRecaudoRequest base = rec(r -> { });
+            assertThatThrownBy(() -> servicio.actualizarRecaudo(base, admin)).isInstanceOf(SolicitudInvalidaException.class);
+            List<DatosRecaudoRequest> distintos = List.of(rec(r -> r.setBanco("Davivienda")), rec(r -> r.setTipoCuenta("corriente")),
+                    rec(r -> r.setNumeroCuenta("1")), rec(r -> r.setTitular("Otro")), rec(r -> r.setDocumentoTitular("1")),
+                    rec(r -> r.setTelefonoNequi("3001112233")), rec(r -> r.setInstrucciones("Usa la referencia")));
+            for (DatosRecaudoRequest r : distintos) assertThat(servicio.actualizarRecaudo(r, admin).isVigente()).isTrue();
+            when(datosRecaudoRepository.findFirstByOrderByActualizadoEnDescIdDesc()).thenReturn(Optional.empty());
+            assertThat(servicio.actualizarRecaudo(base, admin).getBanco()).isEqualTo("Bancolombia");
+        }
+
+        @Test @DisplayName("Historial de cuentas: la más reciente es la vigente y se ve quién la cambió (si se sabe)")
+        void historialRecaudo() {
+            DatosRecaudo vieja = DatosRecaudo.builder().id(0).banco("BBVA").actualizadoEn(LocalDateTime.now().minusYears(1)).build();
+            when(datosRecaudoRepository.findAllByOrderByActualizadoEnDescIdDesc()).thenReturn(List.of(cuenta, vieja));
+            List<DatosRecaudoResponse> h = servicio.historialRecaudo();
+            assertThat(h).extracting(DatosRecaudoResponse::isVigente).containsExactly(true, false);
+            assertThat(h.get(0).getActualizadoPor()).isEqualTo("N1 A");
+            assertThat(h.get(1).getActualizadoPor()).isNull();
+            when(datosRecaudoRepository.findAllByOrderByActualizadoEnDescIdDesc()).thenReturn(List.of());
+            assertThat(servicio.historialRecaudo()).isEmpty();
+        }
+
+        @Test @DisplayName("Dirección del emisor: se agrega la ciudad solo si falta")
+        void direccionCompleta() {
+            assertThat(FinanzasServiceImpl.direccionCompleta(null)).isNull();
+            assertThat(FinanzasServiceImpl.direccionCompleta(vigente)).isEqualTo("Calle 10 # 20-30, Medellín");
+            assertThat(FinanzasServiceImpl.direccionCompleta(DatosFacturacion.builder().direccion("Calle 5, Medellín").ciudad("medellín").build())).isEqualTo("Calle 5, Medellín");
+            assertThat(FinanzasServiceImpl.direccionCompleta(DatosFacturacion.builder().direccion("Calle 5").ciudad(" ").build())).isEqualTo("Calle 5");
+            assertThat(FinanzasServiceImpl.direccionCompleta(DatosFacturacion.builder().direccion("Calle 5").build())).isEqualTo("Calle 5");
+            assertThat(FinanzasServiceImpl.direccionCompleta(DatosFacturacion.builder().ciudad("Cali").build())).isEqualTo("Cali");
+            assertThat(FinanzasServiceImpl.direccionCompleta(DatosFacturacion.builder().direccion(" ").ciudad("Cali").build())).isEqualTo("Cali");
+        }
+    }
 }

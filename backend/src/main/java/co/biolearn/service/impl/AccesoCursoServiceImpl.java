@@ -39,7 +39,13 @@ public class AccesoCursoServiceImpl implements AccesoCursoService {
     private final NotificacionRepository notificacionRepository;
     private final CorreoService correoService;
 
+    /**
+     * Tarea de cada noche. Lleva su propia transacción porque llama a revisar() dentro de la misma clase, y así Spring
+     * no aplica la transacción de ese método: sin esta, la revisión fallaba al leer el curso de la primera inscripción
+     * vencida (DEF-050).
+     */
     @Scheduled(cron = "${biolearn.acceso.revision-cron:0 30 1 * * *}")
+    @Transactional
     public void revisionDiaria() {
         RevisionPlazosResponse r = revisar(LocalDateTime.now());
         log.info("Revisión de plazos de los cursos: {} vencidas, {} cerradas, {} avisos de vencimiento y {} de repaso",

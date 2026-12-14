@@ -25,6 +25,9 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static co.biolearn.service.impl.ReporteTablas.*;
+import static co.biolearn.service.impl.Textos.*;
+
 /**
  * Pagos, Fase 3. Reportes financieros por período, en la vista imprimible (PDF) y en Excel:
  * <ul>
@@ -34,6 +37,9 @@ import java.util.stream.Collectors;
  *   <li><b>general</b>: indicadores, mes a mes, medios de pago, cursos y estado de los pagos.</li>
  * </ul>
  * Los números de cuenta salen siempre enmascarados. Cada reporte queda registrado con su motivo y su autor.
+ *
+ * Este servicio consulta los datos y arma cada reporte. La exportación a Excel está en {@link ReporteFinancieroExcel}
+ * y las funciones para armar tablas e indicadores en {@link ReporteTablas}.
  */
 @Service
 @RequiredArgsConstructor
@@ -74,7 +80,7 @@ public class ReporteFinancieroServiceImpl implements ReporteFinancieroService {
     @Override
     @Transactional
     public byte[] excel(ReporteRequest req, Usuario usuario) {
-        return aExcel(construir(req, usuario, "excel"));
+        return ReporteFinancieroExcel.excel(construir(req, usuario, "excel"));
     }
 
     @Override
@@ -293,70 +299,6 @@ public class ReporteFinancieroServiceImpl implements ReporteFinancieroService {
                         filas.stream().map(f -> (BigDecimal) f.get(2)).reduce(BigDecimal.ZERO, BigDecimal::add))).build();
     }
 
-    // ── Excel ───────────────────────────────────────────────────────────────
-
-    static byte[] aExcel(ReporteFinancieroResponse r) {
-        XlsxWriter x = new XlsxWriter();
-        XlsxWriter.Hoja h = x.hoja("Resumen", 36, 22, 20, 20, 16);
-        DateTimeFormatter f = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        h.titulo(r.getTitulo() + (r.getRazonSocial() == null ? "" : " — " + r.getRazonSocial()));
-        h.nota((r.getNit() == null ? "" : "NIT " + r.getNit() + " · ") + "Período: " + r.getDesde().format(f) + " a " + r.getHasta().format(f));
-        h.nota("Generado por " + r.getGeneradoPor() + " el " + r.getGeneradoEn().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
-                + " · Motivo: " + r.getMotivo());
-        h.vacia().subtitulo("Indicadores");
-        for (Indicador i : r.getIndicadores()) h.par(i.getEtiqueta(), i.getValor(), tipo(i.getFormato()));
-        for (Tabla t : r.getTablas()) {
-            if (t.isDetalle()) continue;
-            h.vacia().subtitulo(t.getTitulo());
-            escribirTabla(h, t);
-        }
-        for (Tabla t : r.getTablas()) {
-            if (!t.isDetalle()) continue;
-            XlsxWriter.Hoja d = x.hoja(t.getTitulo(), anchos(t));
-            d.titulo(t.getTitulo() + " — " + r.getDesde().format(f) + " a " + r.getHasta().format(f));
-            escribirTabla(d, t);
-        }
-        return x.bytes();
-    }
-
-    private static void escribirTabla(XlsxWriter.Hoja h, Tabla t) {
-        List<XlsxWriter.Tipo> tipos = t.getColumnas().stream().map(c -> tipo(c.getTipo())).toList();
-        h.encabezado(t.getColumnas().stream().map(Columna::getNombre).toList());
-        t.getFilas().forEach(fl -> h.fila(fl, tipos));
-        if (t.getFilas().isEmpty()) h.nota("Sin movimientos en el período.");
-        if (t.getTotal() != null) h.total(t.getTotal(), tipos);
-        if (t.getNota() != null) h.nota(t.getNota());
-    }
-
-    private static double[] anchos(Tabla t) {
-        double[] a = new double[t.getColumnas().size()];
-        for (int i = 0; i < a.length; i++) {
-            Columna c = t.getColumnas().get(i);
-            int max = c.getNombre().length();
-            for (List<Object> fl : t.getFilas()) {
-                Object v = fl.get(i);
-                if (v instanceof String s) max = Math.max(max, s.length());
-            }
-            a[i] = switch (c.getTipo()) {
-                case "fecha" -> 17;
-                case "moneda" -> 15;
-                case "numero", "porcentaje" -> Math.max(11, max + 2);
-                default -> Math.min(48, Math.max(12, max + 2));
-            };
-        }
-        return a;
-    }
-
-    private static XlsxWriter.Tipo tipo(String t) {
-        return switch (t == null ? "texto" : t) {
-            case "moneda" -> XlsxWriter.Tipo.MONEDA;
-            case "numero" -> XlsxWriter.Tipo.NUMERO;
-            case "porcentaje" -> XlsxWriter.Tipo.PORCENTAJE;
-            case "fecha" -> XlsxWriter.Tipo.FECHA;
-            default -> XlsxWriter.Tipo.TEXTO;
-        };
-    }
-
     // ── utilidades ──────────────────────────────────────────────────────────
 
     private Map<Integer, BigDecimal> reembolsadoPorPago(List<Pago> pagos) {
@@ -382,35 +324,10 @@ public class ReporteFinancieroServiceImpl implements ReporteFinancieroService {
     /** Destino de la devolución, siempre enmascarado. */
     String destino(Reembolso r) {
         return switch (r.getMedioDevolucion()) {
-            case "cuenta_bancaria" -> "Cuenta de " + r.getTipoCuenta() + " " + ReembolsoServiceImpl.enmascarar(r.getNumeroCuenta()) + " · " + r.getBanco();
-            case "nequi" -> "Nequi " + ReembolsoServiceImpl.enmascarar(r.getTelefonoNequi());
+            case "cuenta_bancaria" -> "Cuenta de " + r.getTipoCuenta() + " " + ReembolsoPresentacion.enmascarar(r.getNumeroCuenta()) + " · " + r.getBanco();
+            case "nequi" -> "Nequi " + ReembolsoPresentacion.enmascarar(r.getTelefonoNequi());
             default -> "Mismo medio (" + medio(r.getPago()) + ")";
         };
     }
 
-    private static <T> BigDecimal suma(Collection<T> xs, Function<T, BigDecimal> f) {
-        return xs.stream().map(f).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    private static BigDecimal porcentaje(BigDecimal parte, BigDecimal total) {
-        return total.signum() == 0 ? BigDecimal.ZERO : parte.divide(total, 4, RoundingMode.HALF_UP);
-    }
-
-    private static Indicador ind(String etiqueta, Object valor, String formato) {
-        return Indicador.builder().etiqueta(etiqueta).valor(valor).formato(formato).build();
-    }
-
-    /** Columnas «Nombre:tipo». */
-    private static List<Columna> cols(String... defs) {
-        return Arrays.stream(defs).map(d -> {
-            int i = d.lastIndexOf(':');
-            return Columna.builder().nombre(d.substring(0, i)).tipo(d.substring(i + 1)).build();
-        }).toList();
-    }
-
-    private static List<Object> fila(Object... vs) { return new ArrayList<>(Arrays.asList(vs)); }
-
-    private static String capital(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
-
-    private static boolean vacio(String s) { return s == null || s.isBlank(); }
 }

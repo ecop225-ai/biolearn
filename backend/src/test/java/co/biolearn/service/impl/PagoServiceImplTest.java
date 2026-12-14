@@ -338,7 +338,7 @@ class PagoServiceImplTest {
 
         @Test @DisplayName("Formato de pesos colombianos en los mensajes")
         void pesos() {
-            assertThat(PagoServiceImpl.pesos(new BigDecimal("145000"))).isEqualTo("$145.000");
+            assertThat(PagoPresentacion.pesos(new BigDecimal("145000"))).isEqualTo("$145.000");
         }
     }
 }

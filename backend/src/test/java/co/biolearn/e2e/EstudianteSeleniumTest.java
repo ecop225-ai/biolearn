@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * «Curso Selenium E<marca>» con dos lecciones (la segunda con prerrequisito), materiales y un recurso de apoyo.
  * Requiere: backend y frontend en ejecución; las cuentas de Administrador, de docente de pruebas y de un
  * estudiante con institución (biolearn.estudiante.usuario / biolearn.estudiante.clave; por defecto
- * estudiante.pruebas@biolearn.co / Estudiante2026). Si una cuenta no existe, los casos se omiten.
+ * estudiante.pruebas@biolearn.co; contraseña en CuentasPrueba). Si una cuenta no existe, los casos se omiten.
  */
 @Tag("e2e")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -44,11 +44,11 @@ class EstudianteSeleniumTest {
     private static final String URL_ESTUDIANTE = URL_AUTH.replace("prototipo-auth/biolearn_auth_prototipo.html", "prototipo-estudiante/biolearn_estudiante_prototipo.html");
     private static final String URL_API = System.getProperty("biolearn.backend.url", "http://localhost:8080");
     private static final String ESTUDIANTE_USUARIO = System.getProperty("biolearn.estudiante.usuario", "estudiante.pruebas@biolearn.co");
-    private static final String ESTUDIANTE_CLAVE = System.getProperty("biolearn.estudiante.clave", "Estudiante2026");
+    private static final String ESTUDIANTE_CLAVE = CuentasPrueba.clave("estudiante");
     private static final String DOCENTE_USUARIO = System.getProperty("biolearn.docente.usuario", "docente.pruebas@biolearn.co");
-    private static final String DOCENTE_CLAVE = System.getProperty("biolearn.docente.clave", "Docente2026");
+    private static final String DOCENTE_CLAVE = CuentasPrueba.clave("docente");
     private static final String ADMIN_USUARIO = System.getProperty("biolearn.admin.usuario", "admin@biolearn.co");
-    private static final String ADMIN_CLAVE = System.getProperty("biolearn.admin.clave", "Admin2026");
+    private static final String ADMIN_CLAVE = CuentasPrueba.clave("admin");
     private static final boolean SIN_VENTANA = Boolean.parseBoolean(System.getProperty("biolearn.headless", "false"));
 
     private static final Path CARPETA_CAPTURAS = Paths.get("target", "capturas-selenium");
@@ -59,6 +59,7 @@ class EstudianteSeleniumTest {
 
     @BeforeAll
     static void verificarEntorno() {
+        CuentasPrueba.exigir("admin", "docente", "estudiante");
         assumeTrue(responde(URL_AUTH), "Frontend no disponible en " + URL_AUTH);
         assumeTrue(responde(URL_API + "/api/cursos/catalogo"), "Backend no disponible en " + URL_API);
     }

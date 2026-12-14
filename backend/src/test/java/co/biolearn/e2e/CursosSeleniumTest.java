@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * Requisitos: MySQL con biolearn_db, backend en localhost:8080, frontend en 127.0.0.1:5173, Chrome instalado,
  * y al menos un docente activo, un segundo docente activo (CP-CU09) y una institución activa (CP-CU12).
  * Desde la Fase 2, CP-CU06 y CP-CU14 publican cursos y por eso necesitan la cuenta de docente de pruebas
- * (biolearn.docente.usuario / biolearn.docente.clave; por defecto docente.pruebas@biolearn.co / Docente2026).
+ * (biolearn.docente.usuario / biolearn.docente.clave; usuario por defecto docente.pruebas@biolearn.co; contraseña en CuentasPrueba).
  *
  * Datos que crean las pruebas: cursos "Curso Selenium <marca>". Limpieza sugerida (MySQL Workbench, con
  * SET SQL_SAFE_UPDATES = 0 en la misma ejecución):
@@ -51,10 +51,10 @@ class CursosSeleniumTest {
             "http://127.0.0.1:5173/prototipo-auth/biolearn_auth_prototipo.html");
     private static final String URL_API = System.getProperty("biolearn.backend.url", "http://localhost:8080");
     private static final String ADMIN_USUARIO = System.getProperty("biolearn.admin.usuario", "admin@biolearn.co");
-    private static final String ADMIN_CLAVE = System.getProperty("biolearn.admin.clave", "Admin2026");
+    private static final String ADMIN_CLAVE = CuentasPrueba.clave("admin");
     /** Cuenta de docente para preparar el contenido que exige la publicación (Fase 2). */
     private static final String DOCENTE_USUARIO = System.getProperty("biolearn.docente.usuario", "docente.pruebas@biolearn.co");
-    private static final String DOCENTE_CLAVE = System.getProperty("biolearn.docente.clave", "Docente2026");
+    private static final String DOCENTE_CLAVE = CuentasPrueba.clave("docente");
     private static final boolean SIN_VENTANA = Boolean.parseBoolean(System.getProperty("biolearn.headless", "false"));
 
     private static final Path CARPETA_CAPTURAS = Paths.get("target", "capturas-selenium");
@@ -65,6 +65,7 @@ class CursosSeleniumTest {
 
     @BeforeAll
     static void verificarEntorno() {
+        CuentasPrueba.exigir("admin", "docente");
         assumeTrue(responde(URL_AUTH), "Frontend no disponible en " + URL_AUTH);
         assumeTrue(responde(URL_API + "/api/cursos/catalogo"), "Backend no disponible en " + URL_API);
     }

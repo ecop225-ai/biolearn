@@ -353,12 +353,12 @@ const ICONS = {
 };
 function iconSvg(name) { return ICONS[name] || ''; }
 
-function goTo(key) {
+function goTo(key, desdeHistorial) {
   cerrarMenuMovil();
   document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
   // «Mis cursos» desde el menú vuelve a la lista aunque haya un curso o una lección abiertos
   if (key === 'cursos' && typeof CURSO_ACTIVO !== 'undefined') { CURSO_ACTIVO = null; LECCION_ACTIVA = null; }
-  CURRENT = key; render(); window.scrollTo(0,0);
+  CURRENT = key; if (!desdeHistorial) rutaGuardar(key); render(); window.scrollTo(0,0);
 }
 
 function renderSidebar() {
@@ -490,6 +490,7 @@ function renderModalConfirmar() {
 
 document.addEventListener('DOMContentLoaded', function () {
   loadData();
+  CURRENT = rutaIniciar(NAV_GROUPS.reduce(function (a, g) { return a.concat(g.items.map(function (n) { return n.key; })); }, []).concat(['catalogo']), CURRENT, goTo);   // al recargar se queda en la misma sección
   render();
   document.addEventListener('click', function (e) {
     if (!e.target.closest('.tb-notif-wrap')) { const p = document.getElementById('notif-panel'); if (p) p.classList.remove('abierto'); }

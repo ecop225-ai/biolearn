@@ -290,10 +290,10 @@ const ICONS = {
 };
 function iconSvg(name) { return ICONS[name] || ''; }
 
-function goTo(key) {
+function goTo(key, desdeHistorial) {
   cerrarMenuMovil();
   document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
-  CURRENT = key; render(); window.scrollTo(0,0);
+  CURRENT = key; if (!desdeHistorial) rutaGuardar(key); render(); window.scrollTo(0,0);
 }
 
 function renderSidebar() {
@@ -415,6 +415,7 @@ function verificarAccesoAdmin() {
 document.addEventListener('DOMContentLoaded', function () {
   if (!verificarAccesoAdmin()) return;
   loadData();
+  CURRENT = rutaIniciar(NAV.filter(function (n) { return n.key; }).map(function (n) { return n.key; }), CURRENT, goTo);   // al recargar se queda en la misma sección
   render();
   document.addEventListener('click', function (e) {
     if (!e.target.closest('.tb-notif-wrap')) { const p = document.getElementById('notif-panel'); if (p) p.classList.remove('abierto'); }

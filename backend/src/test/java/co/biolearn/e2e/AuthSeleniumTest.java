@@ -48,8 +48,7 @@ class AuthSeleniumTest {
             "http://localhost:8080");
     private static final String ADMIN_USUARIO = System.getProperty("biolearn.admin.usuario",
             "admin@biolearn.co");
-    private static final String ADMIN_CLAVE = System.getProperty("biolearn.admin.clave",
-            "Admin2026");
+    private static final String ADMIN_CLAVE = CuentasPrueba.clave("admin");
     private static final boolean SIN_VENTANA = Boolean.parseBoolean(
             System.getProperty("biolearn.headless", "false"));
 
@@ -63,6 +62,7 @@ class AuthSeleniumTest {
 
     @BeforeAll
     static void verificarEntorno() {
+        CuentasPrueba.exigir("admin");
         assumeTrue(responde(URL_AUTH),
                 "Frontend no disponible en " + URL_AUTH + ". Ábrelo con Live Server o Vite.");
         assumeTrue(responde(URL_API + "/api/auth/me"),

@@ -511,4 +511,145 @@ class ContenidoCursoServiceImplTest {
                     .isInstanceOf(SinPermisoException.class);
         }
     }
+
+    @Nested @DisplayName("Edición de recursos, materiales y curso; cómo se presentan (ronda de mejoras, 14/12/2026)")
+    class EdicionYPresentacion {
+
+        private Recurso recurso(int id, MaterialContenido m, String tipo, String url) {
+            Recurso r = Recurso.builder().id(id).material(m).docente(titular).nombre("Recurso " + id).tipoRecurso(tipo).url(url).orden(1).estado("activo").build();
+            when(recursoRepository.findById(id)).thenReturn(Optional.of(r));
+            return r;
+        }
+
+        @Test @DisplayName("Editar un recurso: nombre, descripción vacía, tipo, duración y nivel; al cambiar a video la URL pasa al formato para embeber")
+        void actualizarRecurso() {
+            Leccion l = leccion(1, 1, "borrador"); MaterialContenido m = material(5, l, "activo");
+            Recurso r = recurso(70, m, "enlace", "https://youtu.be/dQw4w9WgXcQ");
+            r.setDescripcion("vieja");
+            servicio.actualizarRecurso(70, RecursoRequest.builder().nombre(" Nuevo ").descripcion(" ").tipoRecurso("video")
+                    .duracionMin(12).nivelAcademico("Intermedio").build(), titularU);
+            assertThat(r.getNombre()).isEqualTo("Nuevo");
+            assertThat(r.getDescripcion()).isNull();
+            assertThat(r.getUrl()).isEqualTo("https://www.youtube.com/embed/dQw4w9WgXcQ");
+            assertThat(r.getDuracionMin()).isEqualTo(12);
+            assertThat(r.getNivelAcademico()).isEqualTo("intermedio");
+            servicio.actualizarRecurso(70, RecursoRequest.builder().descripcion("Apoyo").nivelAcademico(" ").url("https://youtu.be/aaaaaaaaaaa").build(), titularU);
+            assertThat(r.getNivelAcademico()).isNull();
+            assertThat(r.getDescripcion()).isEqualTo("Apoyo");
+            assertThat(r.getUrl()).endsWith("/embed/aaaaaaaaaaa");
+            verify(apoyoRepository, atLeastOnce()).save(any(RecursoApoyo.class));
+        }
+
+        @Test @DisplayName("Editar un recurso con tipo o nivel inválido → 400; un invitado no edita → 403; estado repetido → 400")
+        void actualizarRecursoInvalido() {
+            Leccion l = leccion(1, 1, "borrador"); MaterialContenido m = material(5, l, "activo");
+            recurso(70, m, "enlace", "https://a.co");
+            assertThatThrownBy(() -> servicio.actualizarRecurso(70, RecursoRequest.builder().tipoRecurso("podcast").build(), titularU))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> servicio.actualizarRecurso(70, RecursoRequest.builder().nivelAcademico("experto").build(), titularU))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> servicio.actualizarRecurso(70, RecursoRequest.builder().nombre("X").build(), invitadoU))
+                    .isInstanceOf(SinPermisoException.class);
+            assertThatThrownBy(() -> servicio.cambiarEstadoRecurso(70, estado("activo"), titularU)).isInstanceOf(SolicitudInvalidaException.class);
+            servicio.cambiarEstadoRecurso(70, estado("inactivo"), titularU);
+        }
+
+        @Test @DisplayName("No se agregan recursos a un material archivado; el tipo audio se guarda como «otro» en los recursos de apoyo")
+        void recursoArchivadoYAudio() {
+            Leccion l = leccion(1, 1, "borrador");
+            material(5, l, "archivado");
+            assertThatThrownBy(() -> servicio.crearRecurso(5, RecursoRequest.builder().nombre("X").url("https://a.co").tipoRecurso("enlace").build(), titularU))
+                    .isInstanceOf(SolicitudInvalidaException.class);
+            material(6, l, "activo");
+            servicio.crearRecurso(6, RecursoRequest.builder().nombre("Canto").descripcion("Aves").url("https://a.co/canto.mp3").tipoRecurso("audio")
+                    .nivelAcademico("basico").build(), titularU);
+            verify(apoyoRepository).save(argThat(a -> "otro".equals(a.getTipoRecurso()) && "complementario".equals(a.getTipoContenido())));
+        }
+
+        @Test @DisplayName("Editar un material: nombre, descripción vacía y tipo inválido → 400")
+        void actualizarMaterial() {
+            Leccion l = leccion(1, 1, "borrador"); MaterialContenido m = material(5, l, "activo");
+            m.setDescripcion("vieja");
+            servicio.actualizarMaterial(5, MaterialRequest.builder().nombre(" Lectura 1 ").descripcion(" ").contenido("<p>Hola</p>").colorFondo(" ").build(), titularU);
+            assertThat(m.getNombre()).isEqualTo("Lectura 1");
+            assertThat(m.getDescripcion()).isNull();
+            assertThat(m.getContenido()).contains("Hola");
+            assertThat(m.getColorFondo()).isNull();
+            assertThatThrownBy(() -> servicio.actualizarMaterial(5, MaterialRequest.builder().tipo("podcast").build(), titularU))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test @DisplayName("Video: quitar el enlace deja el recurso principal inactivo (no se borra); sin recurso y sin enlace no se guarda nada")
+        void videoSinEnlace() {
+            Leccion l = leccion(1, 1, "borrador"); MaterialContenido m = material(5, l, "activo");
+            m.setTipo("video");
+            servicio.actualizarMaterial(5, MaterialRequest.builder().proveedor("YouTube").build(), titularU);
+            verify(recursoRepository, never()).save(any(Recurso.class));
+            Recurso p = recurso(80, m, "video", "https://www.youtube.com/embed/dQw4w9WgXcQ");
+            when(recursoRepository.findByMaterial_IdOrderByOrdenAsc(5)).thenReturn(List.of(p));
+            servicio.actualizarMaterial(5, MaterialRequest.builder().url(" ").proveedor(" ").duracionMin(4).guia(" ").build(), titularU);
+            assertThat(p.getEstado()).isEqualTo("inactivo");
+            assertThat(p.getDescripcion()).isNull();
+            assertThat(p.getDuracionMin()).isEqualTo(4);
+            assertThat(m.getGuia()).isNull();
+        }
+
+        @Test @DisplayName("La lección con contenido presenta el enlace del video activo, los datos del artículo y el tipo de cada recurso")
+        void presentacionDeMateriales() {
+            Leccion l = leccion(1, 1, "borrador");
+            MaterialContenido video = material(5, l, "activo"); video.setTipo("video");
+            MaterialContenido art = material(6, l, "activo"); art.setTipo("articulo");
+            MaterialContenido lectura = material(7, l, "activo");
+            Recurso principal = recurso(80, video, "video", "https://www.youtube.com/embed/dQw4w9WgXcQ");
+            principal.setDescripcion("YouTube"); principal.setDuracionMin(9);
+            Recurso extra = recurso(81, video, "enlace", "https://a.co"); extra.setOrden(2);
+            when(recursoRepository.findByMaterial_IdOrderByOrdenAsc(5)).thenReturn(List.of(principal, extra));
+            when(apoyoRepository.findByMaterial_Id(5)).thenReturn(List.of(
+                    RecursoApoyo.builder().recurso(principal).tipoContenido("primario").build(),
+                    RecursoApoyo.builder().recurso(extra).tipoContenido("complementario").build()));
+            when(articuloRepository.findFirstByMaterial_Id(6)).thenReturn(Optional.of(ArticuloCientifico.builder()
+                    .autores("Watson y Crick").revista("Nature").doi("10.1038/171737a0").url("https://doi.org/10.1038/171737a0").build()));
+            when(materialRepository.findByLeccion_IdOrderByOrdenAsc(1)).thenReturn(List.of(video, art, lectura));
+            LeccionResponse res = servicio.cambiarEstadoMaterial(7, estado("inactivo"), titularU);
+            LeccionResponse.Material v = res.getMateriales().get(0), a = res.getMateriales().get(1), t = res.getMateriales().get(2);
+            assertThat(v.getUrl()).endsWith("dQw4w9WgXcQ");
+            assertThat(v.getProveedor()).isEqualTo("YouTube");
+            assertThat(v.getDuracionMin()).isEqualTo(9);
+            assertThat(v.getRecursos()).extracting(LeccionResponse.RecursoItem::getTipoContenido).containsExactly("primario", "complementario");
+            assertThat(a.getAutores()).isEqualTo("Watson y Crick");
+            assertThat(a.getUrl()).startsWith("https://doi.org");
+            assertThat(t.getUrl()).isNull();
+            principal.setEstado("inactivo");
+            assertThat(servicio.cambiarEstadoMaterial(7, estado("activo"), titularU).getMateriales().get(0).getUrl()).as("video inactivo sin enlace").isNull();
+        }
+
+        @Test @DisplayName("Editar el curso: solo el titular; nombre repetido → 400; área o grado inexistentes → 404")
+        void editarCursoErrores() {
+            assertThatThrownBy(() -> servicio.actualizarCursoDocente(10, CursoDocenteRequest.builder().nombre("X").build(), colaboradorU))
+                    .isInstanceOf(SinPermisoException.class);
+            when(cursoRepository.existsByNombreIgnoreCaseAndEstadoNotAndIdNot("Ecología", "archivado", 10)).thenReturn(true);
+            assertThatThrownBy(() -> servicio.actualizarCursoDocente(10, CursoDocenteRequest.builder().nombre(" Ecología ").build(), titularU))
+                    .isInstanceOf(SolicitudInvalidaException.class);
+            assertThatThrownBy(() -> servicio.actualizarCursoDocente(10, CursoDocenteRequest.builder().idArea(99).build(), titularU))
+                    .isInstanceOf(RecursoNoEncontradoException.class);
+            assertThatThrownBy(() -> servicio.actualizarCursoDocente(10, CursoDocenteRequest.builder().idGrado(99).build(), titularU))
+                    .isInstanceOf(RecursoNoEncontradoException.class);
+        }
+
+        @Test @DisplayName("Editar el curso: textos vacíos quedan vacíos, créditos 0 no se muestran y el resto se guarda")
+        void editarCursoCampos() {
+            curso.setColor("#000"); curso.setImagenPortada("/img.png"); curso.setInfoEstudiante("<p>x</p>");
+            CursoDocenteResponse res = servicio.actualizarCursoDocente(10, CursoDocenteRequest.builder()
+                    .descripcion(" ").objetivos("  Aprender  ").imagenPortada(" ").creditos(0).horasEstimadas(30)
+                    .color(" ").infoEstudiante(" ").codigo(" ").build(), titularU);
+            assertThat(res.getDescripcion()).isNull();
+            assertThat(res.getObjetivos()).isEqualTo("Aprender");
+            assertThat(res.getImagenPortada()).isNull();
+            assertThat(res.getCreditos()).isNull();
+            assertThat(res.getHorasEstimadas()).isEqualTo(30);
+            assertThat(res.getColor()).isNull();
+            assertThat(res.getInfoEstudiante()).isNull();
+            assertThat(res.getCodigo()).isNull();
+        }
+    }
 }

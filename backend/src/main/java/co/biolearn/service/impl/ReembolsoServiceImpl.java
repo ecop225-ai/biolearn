@@ -19,12 +19,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.HtmlUtils;
 
 import java.math.BigDecimal;
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import static co.biolearn.service.impl.ReembolsoPresentacion.*;
+import static co.biolearn.service.impl.ReembolsoReglas.*;
+import static co.biolearn.service.impl.Textos.*;
 
 /**
  * Módulo de Pagos, Fase 2: reembolsos con nota crédito.
@@ -40,20 +43,18 @@ import java.util.regex.Pattern;
  *   al solicitarla, sin pasar por el contador. Con tarjeta o Nequi el dinero se devuelve de inmediato; con PSE o
  *   transferencia queda «por devolver» y el contador registra la devolución. Con avance entre 0 y 20 % la revisa un contador.
  * - Los números de cuenta solo se muestran completos al contador que puede hacer la devolución.
+ *
+ * Este servicio coordina los pasos y consulta la base de datos. Las reglas de negocio están en {@link ReembolsoReglas},
+ * cómo se presenta cada reembolso (respuestas, textos y correos) en {@link ReembolsoPresentacion} y las funciones de
+ * texto comunes en {@link Textos}.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ReembolsoServiceImpl implements ReembolsoService {
 
-    static final int DIAS_PLAZO = 8;
-    static final BigDecimal AVANCE_MAXIMO = new BigDecimal("20");
-    /** Medios que la pasarela devuelve automáticamente al mismo medio. */
-    static final Set<String> AL_MISMO_MEDIO = Set.of("wompi_tarjeta", "wompi_nequi");
     static final Set<String> VIGENTES = Set.of("solicitado", "aprobado", "devuelto");
     static final Set<String> ESTADOS = Set.of("solicitado", "aprobado", "devuelto", "rechazado", "cancelado");
-    static final Map<String, String> NOMBRES_DEVOLUCION = Map.of(
-            "mismo_medio", "Mismo medio de pago", "cuenta_bancaria", "Cuenta bancaria", "nequi", "Nequi");
     private static final Pattern ARCHIVO = Pattern.compile("^/api/archivos/([0-9a-f-]{36}\\.(pdf|png|jpg))(\\?.*)?$");
 
     private final ReembolsoRepository reembolsoRepository;
@@ -127,17 +128,9 @@ public class ReembolsoServiceImpl implements ReembolsoService {
             Inscripcion insc = it.getPagoInscripcion().getInscripcion();
             if ("activa".equals(insc.getEstado())) { insc.setEstado("en_reembolso"); inscripcionRepository.save(insc); }
         });
-        notificar(r, "Solicitud de reembolso recibida", "Recibimos tu solicitud de reembolso por " + PagoServiceImpl.pesos(total)
+        notificar(r, "Solicitud de reembolso recibida", "Recibimos tu solicitud de reembolso por " + PagoPresentacion.pesos(total)
                 + ". Mientras la revisamos, " + (r.getItems().size() == 1 ? "el curso queda en pausa." : "los cursos quedan en pausa."), null);
         return aReembolso(r, Vista.ESTUDIANTE);
-    }
-
-    /**
-     * Aprobación automática: todos los cursos de la solicitud tienen 0 % de avance (el plazo ya se validó).
-     * Con avance mayor que 0 y menor que el 20 % la solicitud la revisa un contador.
-     */
-    static boolean aprobableAutomaticamente(Reembolso r) {
-        return !r.getItems().isEmpty() && r.getItems().stream().allMatch(it -> it.getAvance() == null || it.getAvance().signum() == 0);
     }
 
     @Override
@@ -227,7 +220,7 @@ public class ReembolsoServiceImpl implements ReembolsoService {
         NotaCredito nota = emitirNota(r, factura);
         enviarNota(nota);
         notificar(r, contador == null ? "Reembolso aprobado automáticamente" : "Reembolso aprobado",
-                "Tu reembolso de " + PagoServiceImpl.pesos(r.getMonto()) + " fue aprobado" + (contador == null ? " automáticamente porque no tenías avance en " + (r.getItems().size() == 1 ? "el curso" : "los cursos") : "")
+                "Tu reembolso de " + PagoPresentacion.pesos(r.getMonto()) + " fue aprobado" + (contador == null ? " automáticamente porque no tenías avance en " + (r.getItems().size() == 1 ? "el curso" : "los cursos") : "")
                 + " (nota crédito " + nota.getNumero() + "). "
                 + ("devuelto".equals(r.getEstado()) ? "El dinero se devolvió a tu " + medioPagoNombre(pago) + "." : "Te devolveremos el dinero " + aDestino(r) + "."), contador);
     }
@@ -248,7 +241,7 @@ public class ReembolsoServiceImpl implements ReembolsoService {
         notificar(r, "Reembolso rechazado", "Tu solicitud de reembolso fue rechazada: " + motivo + ". Ya puedes continuar con tus cursos.", contador);
         Usuario u = r.getPago().getEstudiante().getUsuario();
         correoService.avisoReembolso(u.getCorreo(), u.getNombre(), "Solicitud de reembolso rechazada",
-                "Revisamos tu solicitud de reembolso por <strong>" + PagoServiceImpl.pesos(r.getMonto()) + "</strong> y no fue aprobada.<br>Motivo: "
+                "Revisamos tu solicitud de reembolso por <strong>" + PagoPresentacion.pesos(r.getMonto()) + "</strong> y no fue aprobada.<br>Motivo: "
                         + HtmlUtils.htmlEscape(motivo) + "<br>Tus cursos siguen disponibles.");
         return aReembolso(r, Vista.COMPLETA);
     }
@@ -273,10 +266,10 @@ public class ReembolsoServiceImpl implements ReembolsoService {
         if (r.getContador() == null) r.setContador(contador);
         reembolsoRepository.save(r);
         String destino = aDestino(r);
-        notificar(r, "Dinero devuelto", "Te devolvimos " + PagoServiceImpl.pesos(r.getMonto()) + " " + destino + ". Referencia " + r.getReferenciaDevolucion() + ".", contador);
+        notificar(r, "Dinero devuelto", "Te devolvimos " + PagoPresentacion.pesos(r.getMonto()) + " " + destino + ". Referencia " + r.getReferenciaDevolucion() + ".", contador);
         Usuario u = r.getPago().getEstudiante().getUsuario();
         correoService.avisoReembolso(u.getCorreo(), u.getNombre(), "Te devolvimos tu dinero",
-                "Te devolvimos <strong>" + PagoServiceImpl.pesos(r.getMonto()) + "</strong> " + HtmlUtils.htmlEscape(destino)
+                "Te devolvimos <strong>" + PagoPresentacion.pesos(r.getMonto()) + "</strong> " + HtmlUtils.htmlEscape(destino)
                         + ".<br>Referencia de la transacción: " + HtmlUtils.htmlEscape(r.getReferenciaDevolucion()) + ".");
         return aReembolso(r, Vista.COMPLETA);
     }
@@ -305,19 +298,7 @@ public class ReembolsoServiceImpl implements ReembolsoService {
         return aNota(n);
     }
 
-    // ── reglas ──────────────────────────────────────────────────────────────
-
-    private static LocalDateTime plazo(Pago p) { return p.getFechaPago() == null ? null : p.getFechaPago().plusDays(DIAS_PLAZO); }
-
-    private static boolean enPlazo(Pago p) { return p.getFechaPago() != null && !LocalDateTime.now().isAfter(plazo(p)); }
-
-    /** null si el pago admite reembolsos; si no, el motivo para el estudiante. */
-    private static String motivoPagoNoReembolsable(Pago pago) {
-        if ("reembolsado".equals(pago.getEstado())) return "Este pago ya fue reembolsado por completo";
-        if (!"aprobado".equals(pago.getEstado())) return "Solo se reembolsan pagos aprobados (este pago está " + pago.getEstado() + ")";
-        if (!enPlazo(pago)) return "El plazo para pedir el reembolso venció: eran " + DIAS_PLAZO + " días desde el pago";
-        return null;
-    }
+    // ── apoyo del servicio ──────────────────────────────────────────────────
 
     /** null si el curso se puede reembolsar; si no, el motivo. */
     private String motivoCursoNoReembolsable(PagoInscripcion linea, BigDecimal avance) {
@@ -332,42 +313,6 @@ public class ReembolsoServiceImpl implements ReembolsoService {
         if (avance != null && avance.compareTo(AVANCE_MAXIMO) >= 0)
             return "Llevas un avance del " + avance.stripTrailingZeros().toPlainString() + " %; solo se reembolsa con menos del " + AVANCE_MAXIMO + " %";
         return null;
-    }
-
-    /** Medio y datos de la devolución según el medio de pago. Lanza 400 con todos los datos que faltan. */
-    private static void datosDevolucion(Reembolso r, Pago pago, SolicitudReembolsoRequest req) {
-        String medio = req.getMedioDevolucion() == null ? "" : req.getMedioDevolucion().trim().toLowerCase();
-        if (AL_MISMO_MEDIO.contains(pago.getMedioPago())) {
-            if (!medio.isEmpty() && !"mismo_medio".equals(medio))
-                throw new IllegalArgumentException("Este pago se devuelve al mismo medio con que pagaste (" + medioPagoNombre(pago) + ")");
-            r.setMedioDevolucion("mismo_medio");
-            return;
-        }
-        List<String> errores = new ArrayList<>();
-        switch (medio) {
-            case "cuenta_bancaria" -> {
-                if (vacio(req.getBanco()) || req.getBanco().trim().length() > 100) errores.add("Escribe el banco");
-                String tipo = req.getTipoCuenta() == null ? "" : req.getTipoCuenta().trim().toLowerCase();
-                if (!Set.of("ahorros", "corriente").contains(tipo)) errores.add("El tipo de cuenta debe ser ahorros o corriente");
-                String numero = soloDigitos(req.getNumeroCuenta());
-                if (numero.length() < 6 || numero.length() > 20) errores.add("El número de cuenta debe tener entre 6 y 20 dígitos");
-                if (vacio(req.getTitular()) || req.getTitular().trim().length() > 150) errores.add("Escribe el nombre del titular de la cuenta");
-                String doc = soloDigitos(req.getDocumentoTitular());
-                if (doc.length() < 5 || doc.length() > 15) errores.add("El documento del titular debe tener entre 5 y 15 dígitos");
-                if (errores.isEmpty()) {
-                    r.setMedioDevolucion("cuenta_bancaria");
-                    r.setBanco(req.getBanco().trim()); r.setTipoCuenta(tipo); r.setNumeroCuenta(numero);
-                    r.setTitular(req.getTitular().trim()); r.setDocumentoTitular(doc);
-                }
-            }
-            case "nequi" -> {
-                String tel = soloDigitos(req.getTelefonoNequi());
-                if (!tel.matches("3\\d{9}")) errores.add("El número Nequi debe tener 10 dígitos y empezar por 3");
-                else { r.setMedioDevolucion("nequi"); r.setTelefonoNequi(tel); }
-            }
-            default -> errores.add("Pagaste por " + medioPagoNombre(pago) + ": indica dónde recibir la devolución (cuenta_bancaria o nequi)");
-        }
-        if (!errores.isEmpty()) throw new IllegalArgumentException(String.join("; ", errores));
     }
 
     /** El pago queda reembolsado cuando todos sus cursos tienen un reembolso aprobado o devuelto. */
@@ -403,18 +348,8 @@ public class ReembolsoServiceImpl implements ReembolsoService {
     private void enviarNota(NotaCredito n) {
         Reembolso r = n.getReembolso();
         Usuario u = n.getEstudiante().getUsuario();
-        StringBuilder filas = new StringBuilder();
-        r.getItems().forEach(it -> filas.append("<tr><td style=\"padding:8px;border-bottom:1px solid #E0E2E8\">")
-                .append(HtmlUtils.htmlEscape(it.getPagoInscripcion().getInscripcion().getCurso().getNombre()))
-                .append("</td><td style=\"padding:8px;border-bottom:1px solid #E0E2E8;text-align:right\">")
-                .append(PagoServiceImpl.pesos(it.getMonto())).append("</td></tr>"));
-        DatosFacturacion d = n.getDatosFacturacion();
-        String devolucion = "devuelto".equals(r.getEstado())
-                ? "Devolución: " + HtmlUtils.htmlEscape(destino(r)) + (r.getReferenciaDevolucion() != null ? " · Ref. " + HtmlUtils.htmlEscape(r.getReferenciaDevolucion()) : "")
-                : "Te devolveremos el dinero " + HtmlUtils.htmlEscape(aDestino(r)) + "; te avisaremos cuando lo hagamos";
-        String pie = (d != null ? HtmlUtils.htmlEscape(d.getRazonSocial() + " · NIT " + d.getNit()) + " · " : "") + devolucion;
-        correoService.notaCredito(u.getCorreo(), u.getNombre(), n.getNumero(), n.getFactura().getNumero(), filas.toString(), PagoServiceImpl.pesos(n.getMontoTotal()), pie);
-        log.info("Nota crédito {} enviada por correo a {} ({})", n.getNumero(), u.getCorreo(), PagoServiceImpl.pesos(n.getMontoTotal()));
+        correoService.notaCredito(u.getCorreo(), u.getNombre(), n.getNumero(), n.getFactura().getNumero(), filasCorreo(r), PagoPresentacion.pesos(n.getMontoTotal()), pieCorreo(n));
+        log.info("Nota crédito {} enviada por correo a {} ({})", n.getNumero(), u.getCorreo(), PagoPresentacion.pesos(n.getMontoTotal()));
         n.setEnviadaPorCorreo(true);
         n.setEnviadaEn(LocalDateTime.now());
         notaCreditoRepository.save(n);
@@ -424,10 +359,6 @@ public class ReembolsoServiceImpl implements ReembolsoService {
         notificacionRepository.save(Notificacion.builder().usuario(r.getPago().getEstudiante().getUsuario())
                 .emisor(contador != null ? contador.getUsuario() : null)
                 .tipo("reembolso").entidadId(r.getId()).titulo(titulo).contenido(contenido).build());
-    }
-
-    private static void exigirSolicitado(Reembolso r) {
-        if (!"solicitado".equals(r.getEstado())) throw new SolicitudInvalidaException("La solicitud de reembolso ya fue resuelta (estado " + r.getEstado() + ")");
     }
 
     /** Contador activo que puede resolver: administrador financiero o auxiliar (el auditor solo consulta). */
@@ -469,110 +400,10 @@ public class ReembolsoServiceImpl implements ReembolsoService {
         return notaCreditoRepository.findById(id).orElseThrow(() -> new RecursoNoEncontradoException("La nota crédito indicada no existe"));
     }
 
-    private static String medioPagoNombre(Pago p) { return PagoServiceImpl.NOMBRES_MEDIO.getOrDefault(p.getMedioPago(), p.getMedioPago()); }
-
-    /**
-     * Destino de la devolución para lo que lee el estudiante (nota crédito, notificaciones y correos): siempre con el
-     * número enmascarado (••••7890). El número completo solo lo ve, en la API, el contador que hace la devolución.
-     */
-    static String destino(Reembolso r) {
-        return switch (r.getMedioDevolucion()) {
-            case "cuenta_bancaria" -> "la cuenta de " + r.getTipoCuenta() + " " + enmascarar(r.getNumeroCuenta()) + " de " + r.getBanco();
-            case "nequi" -> "Nequi " + enmascarar(r.getTelefonoNequi());
-            default -> "tu " + medioPagoNombre(r.getPago());
-        };
-    }
-
-    /** El destino con su preposición: «a la cuenta de ahorros ••••7890 de Bancolombia», «al Nequi ••••4567», «a tu Tarjeta». */
-    static String aDestino(Reembolso r) {
-        return ("nequi".equals(r.getMedioDevolucion()) ? "al " : "a ") + destino(r);
-    }
-
-    /** ••••5678: solo los 4 últimos dígitos. */
-    static String enmascarar(String s) {
-        if (s == null || s.isBlank()) return s;
-        return s.length() <= 4 ? "••••" : "••••" + s.substring(s.length() - 4);
-    }
-
-    private static boolean vacio(String s) { return s == null || s.isBlank(); }
-
-    private static String soloDigitos(String s) { return s == null ? "" : s.replaceAll("\\D", ""); }
-
-    private static String textoBusqueda(Reembolso r) {
-        Usuario u = r.getPago().getEstudiante().getUsuario();
-        return u.getNombre() + " " + u.getApellido() + " " + u.getCorreo() + " "
-                + String.join(" ", r.getItems().stream().map(it -> it.getPagoInscripcion().getInscripcion().getCurso().getNombre()).toList());
-    }
-
-    private static boolean enRango(LocalDateTime f, LocalDate desde, LocalDate hasta) {
-        if (f == null) return desde == null && hasta == null;
-        LocalDate d = f.toLocalDate();
-        return (desde == null || !d.isBefore(desde)) && (hasta == null || !d.isAfter(hasta));
-    }
-
-    private static String normalizar(String s) {
-        if (s == null) return "";
-        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase().trim();
-    }
-
-    // ── conversión ──────────────────────────────────────────────────────────
-
-    enum Vista { ESTUDIANTE, COMPLETA, ENMASCARADA }
-
-    private static ReembolsoResponse.Item item(ReembolsoInscripcion it) {
-        Curso c = it.getPagoInscripcion().getInscripcion().getCurso();
-        return ReembolsoResponse.Item.builder().idInscripcion(it.getPagoInscripcion().getInscripcion().getId()).idCurso(c.getId())
-                .curso(c.getNombre()).codigoCurso(c.getCodigo()).monto(it.getMonto()).avance(it.getAvance()).build();
-    }
-
     ReembolsoResponse aReembolso(Reembolso r, Vista vista) {
-        Pago p = r.getPago();
-        boolean completo = vista == Vista.COMPLETA;
-        Optional<Factura> f = facturaRepository.findByPago_Id(p.getId());
         Optional<NotaCredito> n = r.getId() == null ? Optional.empty() : notaCreditoRepository.findByReembolso_Id(r.getId());
-        Usuario u = p.getEstudiante().getUsuario();
-        boolean conEstudiante = vista != Vista.ESTUDIANTE;
-        return ReembolsoResponse.builder()
-                .id(r.getId()).idPago(p.getId()).medioPago(p.getMedioPago()).medioPagoNombre(medioPagoNombre(p))
-                .referenciaPago(p.getReferenciaExterna()).fechaPago(p.getFechaPago())
-                .estado(r.getEstado()).motivo(r.getMotivo()).monto(r.getMonto())
-                .items(r.getItems().stream().map(ReembolsoServiceImpl::item).toList())
-                .medioDevolucion(r.getMedioDevolucion())
-                .medioDevolucionNombre("mismo_medio".equals(r.getMedioDevolucion()) ? "Mismo medio (" + medioPagoNombre(p) + ")" : NOMBRES_DEVOLUCION.get(r.getMedioDevolucion()))
-                .banco(r.getBanco()).tipoCuenta(r.getTipoCuenta())
-                .numeroCuenta(completo ? r.getNumeroCuenta() : enmascarar(r.getNumeroCuenta()))
-                .titular(r.getTitular())
-                .documentoTitular(completo ? r.getDocumentoTitular() : enmascarar(r.getDocumentoTitular()))
-                .telefonoNequi(completo ? r.getTelefonoNequi() : enmascarar(r.getTelefonoNequi()))
-                .solicitadoEn(r.getSolicitadoEn()).resueltoEn(r.getResueltoEn()).justificacion(r.getJustificacion())
-                .referenciaDevolucion(r.getReferenciaDevolucion())
-                .comprobanteDevolucionUrl(archivoFirma.firmar(r.getComprobanteDevolucionUrl()))
-                .devueltoEn(r.getDevueltoEn())
-                .idFactura(f.map(Factura::getId).orElse(null)).numeroFactura(f.map(Factura::getNumero).orElse(null))
-                .idNotaCredito(n.map(NotaCredito::getId).orElse(null)).numeroNotaCredito(n.map(NotaCredito::getNumero).orElse(null))
-                .idEstudiante(conEstudiante ? p.getEstudiante().getId() : null)
-                .estudiante(conEstudiante ? u.getNombre() + " " + u.getApellido() : null)
-                .correo(conEstudiante ? u.getCorreo() : null)
-                .resueltoPor(conEstudiante && r.getContador() != null ? r.getContador().getUsuario().getNombre() + " " + r.getContador().getUsuario().getApellido()
-                        : conEstudiante && Boolean.TRUE.equals(r.getAprobacionAutomatica()) ? "Aprobación automática" : null)
-                .aprobacionAutomatica(Boolean.TRUE.equals(r.getAprobacionAutomatica()))
-                .build();
+        return ReembolsoPresentacion.reembolso(r, vista, facturaRepository.findByPago_Id(r.getPago().getId()), n, archivoFirma.firmar(r.getComprobanteDevolucionUrl()));
     }
 
-    private NotaCreditoResponse aNota(NotaCredito n) {
-        DatosFacturacion d = n.getDatosFacturacion();
-        Usuario u = n.getEstudiante().getUsuario();
-        Reembolso r = n.getReembolso();
-        return NotaCreditoResponse.builder()
-                .id(n.getId()).numero(n.getNumero()).fechaEmision(n.getFechaEmision())
-                .razonSocial(d != null ? d.getRazonSocial() : null).nit(d != null ? d.getNit() : null).direccionEmisor(FinanzasServiceImpl.direccionCompleta(d))
-                .idFactura(n.getFactura().getId()).numeroFactura(n.getFactura().getNumero()).fechaFactura(n.getFactura().getFechaEmision())
-                .idEstudiante(n.getEstudiante().getId()).estudiante(u.getNombre() + " " + u.getApellido()).correo(u.getCorreo()).documento(u.getDocIdentidad())
-                .motivo(n.getMotivo())
-                .items(r.getItems().stream().map(ReembolsoServiceImpl::item).toList())
-                .montoTotal(n.getMontoTotal()).idReembolso(r.getId())
-                .medioDevolucionNombre(destino(r))
-                .enviadaPorCorreo(n.getEnviadaPorCorreo()).enviadaEn(n.getEnviadaEn())
-                .build();
-    }
+    private NotaCreditoResponse aNota(NotaCredito n) { return ReembolsoPresentacion.notaCredito(n); }
 }

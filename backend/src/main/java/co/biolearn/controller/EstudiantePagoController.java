@@ -44,7 +44,7 @@ public class EstudiantePagoController {
     @PostMapping("/pagos/{id}/pasarela")
     @Operation(summary = "Paga en la pasarela de pruebas. Tarjeta 4242424242424242 aprueba y 4111111111111111 rechaza; "
             + "Nequi 3991111111 aprueba y 3992222222 rechaza; PSE banco 1 aprueba y 2 rechaza")
-    public ResponseEntity<PagoResponse> pasarela(@PathVariable Integer id, @RequestBody(required = false) PagoPasarelaRequest datos,
+    public ResponseEntity<PagoResponse> pasarela(@PathVariable Integer id, @Valid @RequestBody(required = false) PagoPasarelaRequest datos,
                                                  @AuthenticationPrincipal CustomUserDetails u) {
         return ResponseEntity.ok(servicio.pagarEnPasarela(id, datos, u.getUsuario()));
     }

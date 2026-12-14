@@ -4,7 +4,6 @@
    (misma paleta usada en las vistas previas "como estudiante" del docente)
    Tipografía: Fraunces (títulos) + Inter (interfaz)
 ================================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
   --ink:#2A2118; --ink-soft:#735740; --bone:#F7F3EC; --bone-deep:#EFE6DA;

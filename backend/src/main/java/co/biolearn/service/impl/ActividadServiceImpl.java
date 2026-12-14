@@ -23,6 +23,10 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static co.biolearn.service.impl.ActividadPresentacion.*;
+import static co.biolearn.service.impl.ActividadReglas.*;
+import static co.biolearn.service.impl.Textos.*;
+
 /**
  * Actividades (migración 012).
  * Docente: titular y colaboradores crean, editan, amplían plazos, dan prórrogas y califican; los invitados y el
@@ -32,6 +36,9 @@ import java.util.stream.Collectors;
  * inscripción esté activa (no en repaso), la actividad esté activa y no haya pasado su fecha límite (la de su
  * prórroga si la tiene), salvo que la actividad acepte entregas tardías. Puede volver a entregar mientras la
  * entrega no esté calificada o si el docente la devolvió para corregir.
+ *
+ * Este servicio coordina los pasos y consulta la base de datos. Las reglas de fechas y de validación están en
+ * {@link ActividadReglas} y cómo se presenta cada actividad, entrega y cambio de plazo en {@link ActividadPresentacion}.
  */
 @Service
 @RequiredArgsConstructor
@@ -42,7 +49,6 @@ public class ActividadServiceImpl implements ActividadService {
     static final Set<String> ESTADOS = Set.of("activa", "inactiva", "cerrada");
     static final Set<String> VISIBLES_ESTUDIANTE = Set.of("activa", "cerrada");
     static final Set<String> RESULTADOS = Set.of("aprobada", "devuelta", "rechazada");
-    static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final ActividadRepository actividadRepository;
     private final EntregaActividadRepository entregaRepository;
@@ -309,35 +315,6 @@ public class ActividadServiceImpl implements ActividadService {
         return aEstudiante(a, prorroga.orElse(null), e, insc, ahora);
     }
 
-    // ════════════════════════════════════════════════════════════════ reglas
-
-    /** Fecha límite que aplica al estudiante: la mayor entre su prórroga y la general. */
-    static LocalDateTime fechaLimiteDe(Actividad a, ProrrogaActividad p) {
-        if (p == null) return a.getFechaLimite();
-        if (a.getFechaLimite() == null) return p.getFechaLimite();
-        return p.getFechaLimite().isAfter(a.getFechaLimite()) ? p.getFechaLimite() : a.getFechaLimite();
-    }
-
-    /** null si el estudiante puede entregar; si no, el motivo para mostrarle. */
-    static String motivoNoEntrega(Actividad a, Inscripcion insc, ProrrogaActividad p, EntregaActividad previa, LocalDateTime ahora) {
-        String vigente = InscripcionServiceImpl.estadoVigente(insc, ahora);
-        if ("completada".equals(vigente)) return "El curso está en modo repaso; ya no recibe entregas";
-        if (!"activa".equals(vigente)) return "No tienes acceso a este curso en este momento; revisa su estado en «Mis cursos»";
-        if ("cerrada".equals(a.getEstado())) return "La actividad está cerrada; ya no recibe entregas";
-        if (a.getFechaDisponible() != null && ahora.isBefore(a.getFechaDisponible())) {
-            return "La actividad estará disponible desde el " + a.getFechaDisponible().format(FECHA_HORA);
-        }
-        if (previa != null && ("revisada".equals(previa.getEstado()) || "rechazada".equals(previa.getEstado()))) {
-            return "Tu entrega ya fue calificada";
-        }
-        LocalDateTime limite = fechaLimiteDe(a, p);
-        if (limite != null && ahora.isAfter(limite) && !Boolean.TRUE.equals(a.getPermiteEntregaTardia())
-                && !(previa != null && "devuelta".equals(previa.getEstado()))) {
-            return "El plazo venció el " + limite.format(FECHA_HORA) + " y esta actividad no admite entregas tardías";
-        }
-        return null;
-    }
-
     private List<ActividadResponse> paraEstudiante(Inscripcion insc, PerfilEstudiante est, LocalDateTime ahora) {
         List<Actividad> actividades = actividadRepository.findByLeccion_Curso_IdAndLeccion_EstadoAndEstadoInOrderByFechaLimiteAscIdAsc(
                 insc.getCurso().getId(), "activa", VISIBLES_ESTUDIANTE);
@@ -418,36 +395,10 @@ public class ActividadServiceImpl implements ActividadService {
                 .orElseThrow(() -> new SinPermisoException("Esta función es exclusiva de los estudiantes"));
     }
 
-    private static String validar(String valor, Set<String> permitidos, String mensaje) {
-        String v = valor == null ? "" : valor.trim().toLowerCase();
-        if (!permitidos.contains(v)) throw new IllegalArgumentException(mensaje);
-        return v;
-    }
-
-    private static boolean vacio(String s) { return s == null || s.isBlank(); }
-
-    private static String textoONull(String s) { return vacio(s) ? null : s.trim(); }
-
-    static String sinFirma(String url) { return url != null && url.contains("?") ? url.substring(0, url.indexOf('?')) : url; }
-
-    private static String nombre(Usuario u) { return u == null ? null : (u.getNombre() + " " + (u.getApellido() == null ? "" : u.getApellido())).trim(); }
-
-    // ════════════════════════════════════════════════════════════════ respuestas
-
-    private ActividadResponse.ActividadResponseBuilder base(Actividad a) {
-        Leccion l = a.getLeccion();
-        return ActividadResponse.builder()
-                .id(a.getId()).idLeccion(l.getId()).leccion(l.getNombre())
-                .idCurso(l.getCurso().getId()).curso(l.getCurso().getNombre())
-                .nombre(a.getNombre()).descripcion(a.getDescripcion()).instrucciones(a.getInstrucciones())
-                .tipo(a.getTipo()).fechaDisponible(a.getFechaDisponible()).fechaLimite(a.getFechaLimite())
-                .permiteEntregaTardia(a.getPermiteEntregaTardia()).puntajeMaximo(a.getPuntajeMaximo()).estado(a.getEstado())
-                .archivoReferenciaUrl(archivoFirma.firmar(a.getArchivoReferenciaUrl())).archivoReferenciaNombre(a.getArchivoReferenciaNombre())
-                .creadaPor(a.getDocente() == null ? null : nombre(a.getDocente().getUsuario()));
-    }
+    // ════════════════════════════════════════════════════════════════ respuestas (con datos de la base)
 
     ActividadResponse aDocente(Actividad a, boolean completo) {
-        ActividadResponse.ActividadResponseBuilder b = base(a)
+        ActividadResponse.ActividadResponseBuilder b = base(a, archivoFirma)
                 .totalEntregas(entregaRepository.countByActividad_Id(a.getId()))
                 .sinCalificar(entregaRepository.countByActividad_IdAndEstado(a.getId(), "entregada"));
         List<CambioPlazoActividad> cambios = cambioPlazoRepository.findByActividad_IdOrderByCambiadoEnDesc(a.getId());
@@ -471,12 +422,10 @@ public class ActividadServiceImpl implements ActividadService {
                     .build();
         }).sorted(Comparator.comparing(ActividadResponse.Seguimiento::getEstudiante, String.CASE_INSENSITIVE_ORDER)).toList();
 
-        return b.entregas(entregas.stream().map(this::aEntrega).toList())
-                .prorrogas(prorrogas.stream().map(ActividadServiceImpl::aProrroga)
+        return b.entregas(entregas.stream().map(e -> entrega(e, archivoFirma)).toList())
+                .prorrogas(prorrogas.stream().map(ActividadPresentacion::aProrroga)
                         .sorted(Comparator.comparing(ActividadResponse.Prorroga::getEstudiante, String.CASE_INSENSITIVE_ORDER)).toList())
-                .cambiosPlazo(cambios.stream().map(c -> ActividadResponse.CambioPlazo.builder()
-                        .fechaAnterior(c.getFechaAnterior()).fechaNueva(c.getFechaNueva()).motivo(c.getMotivo())
-                        .docente(nombre(c.getDocente().getUsuario())).cambiadoEn(c.getCambiadoEn()).build()).toList())
+                .cambiosPlazo(cambios.stream().map(ActividadPresentacion::cambioPlazo).toList())
                 .estudiantes(seguimiento)
                 .build();
     }
@@ -485,35 +434,16 @@ public class ActividadServiceImpl implements ActividadService {
         boolean disponible = a.getFechaDisponible() == null || !ahora.isBefore(a.getFechaDisponible());
         LocalDateTime limite = fechaLimiteDe(a, p);
         String motivo = motivoNoEntrega(a, insc, p, e, ahora);
-        ActividadResponse.ActividadResponseBuilder b = base(a)
+        ActividadResponse.ActividadResponseBuilder b = base(a, archivoFirma)
                 .miFechaLimite(limite)
                 .miProrroga(p == null ? null : aProrroga(p))
                 .disponible(disponible)
                 .vencida(limite != null && ahora.isAfter(limite))
                 .puedeEntregar(motivo == null)
                 .motivoNoEntrega(motivo)
-                .miEntrega(e == null ? null : aEntrega(e));
+                .miEntrega(e == null ? null : entrega(e, archivoFirma));
         if (!disponible) b.instrucciones(null).archivoReferenciaUrl(null).archivoReferenciaNombre(null);
         return b.build();
     }
 
-    private ActividadResponse.Entrega aEntrega(EntregaActividad e) {
-        return ActividadResponse.Entrega.builder()
-                .id(e.getId()).idEstudiante(e.getEstudiante().getId()).estudiante(nombre(e.getEstudiante().getUsuario()))
-                .archivoUrl(archivoFirma.firmar(e.getUrlArchivo())).nombreArchivo(e.getNombreArchivo()).tipoArchivo(e.getTipoArchivo())
-                .tamanioKb(e.getTamanioKb()).comentarioEstudiante(e.getComentarioEstudiante()).esTardia(e.getEsTardia())
-                .fechaEntrega(e.getFechaEntrega()).estado(e.getEstado()).calificacion(e.getCalificacion())
-                .comentarioRevisor(e.getComentarioRevisor()).sugerencias(e.getSugerencias()).fechaRevision(e.getFechaRevision())
-                .revisor(e.getRevisor() == null ? null : nombre(e.getRevisor().getUsuario()))
-                .build();
-    }
-
-    private static ActividadResponse.Prorroga aProrroga(ProrrogaActividad p) {
-        return ActividadResponse.Prorroga.builder()
-                .idEstudiante(p.getEstudiante().getId()).estudiante(nombre(p.getEstudiante().getUsuario()))
-                .fechaLimite(p.getFechaLimite()).motivo(p.getMotivo())
-                .otorgadaPor(p.getDocente() == null ? null : nombre(p.getDocente().getUsuario()))
-                .actualizadaEn(p.getActualizadaEn())
-                .build();
-    }
 }

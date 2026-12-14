@@ -403,10 +403,11 @@ function toast(text, error) {
 }
 
 /* ---------------------------- navegación ---------------------------- */
-function goTo(key) {
+function goTo(key, desdeHistorial) {
   cerrarMenuMovil();
   document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
   CURRENT = key;
+  if (!desdeHistorial) rutaGuardar(key);
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -539,6 +540,7 @@ function setCtx(prefix, campo, value) {
 document.addEventListener('DOMContentLoaded', function () {
   if (!verificarAccesoDocente()) return;
   loadData();
+  CURRENT = rutaIniciar(NAV_GROUPS.reduce(function (a, g) { return a.concat(g.items.map(function (n) { return n.key; })); }, []), CURRENT, goTo);   // al recargar se queda en la misma sección
   render();
   try {
     document.execCommand('enableObjectResizing', false, true);
